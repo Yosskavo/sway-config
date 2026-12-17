@@ -2,8 +2,8 @@
 
 if [ -n "${DISPLAY:-}" ] && [ -x /usr/lib/ssh/x11-ssh-askpass ]; then
     exec /usr/lib/ssh/x11-ssh-askpass \
-        -xrm '*foreground: #c0caf5' \
-        -xrm '*background: #1a1b26' \
+        -xrm '*?.foreground: #c0caf5' \
+        -xrm '*?.background: #1a1b26' \
         -xrm '*topShadowColor: #414868' \
         -xrm '*bottomShadowColor: #16161e' \
         -xrm '*borderColor: #7aa2f7' \
