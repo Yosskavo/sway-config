@@ -39,7 +39,7 @@ Zsh includes Oh My Zsh-style Git shortcuts, **..** and **...** for parent direct
 
 The Git example points at the conventional ~/.ssh/id_ed25519 identity for SSH remotes. Set your own Git author name and email on each machine.
 
-Run **lg** to open LazyGit with Nerd Font icons and Delta diffs. Yazi opens text in Neovim by default. Press **Shift+O** for the Neovide option, **g w** for wallpapers, and **g p** for projects. Neovide uses Tokyo Night and MartianMono Nerd Font Mono.
+Run **lg** to open LazyGit with Nerd Font icons and Delta diffs. Yazi opens text in Neovim by default. Press **Shift+O** for the Neovide option, **g w** for wallpapers, and **g p** for projects. Neovide uses your Neovim colorscheme and MartianMono Nerd Font Mono.
 
 Install **pinentry** for GPG passphrase prompts and add the setting in `home/.gnupg/gpg-agent.conf` to your existing GPG agent configuration. Run `gpgconf --reload gpg-agent` to apply it. Zsh points SSH at the themed **x11-ssh-askpass** helper on XWayland, with Rofi available in a Wayland-only session.
 
