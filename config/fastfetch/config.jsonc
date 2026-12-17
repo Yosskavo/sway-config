@@ -1,0 +1,28 @@
+{
+  "logo": {
+    "source": "arch",
+    "type": "small",
+    "color": {
+      "1": "#7aa2f7",
+      "2": "#73daca"
+    },
+    "padding": { "left": 1, "right": 3 }
+  },
+  "display": {
+    "separator": "  ",
+    "color": {
+      "keys": "#bb9af7",
+      "output": "#c0caf5",
+      "separator": "#565f89"
+    }
+  },
+  "modules": [
+    { "type": "os", "key": "OS" },
+    { "type": "kernel", "key": "Kernel" },
+    { "type": "wm", "key": "Desktop" },
+    { "type": "terminal", "key": "Terminal" },
+    { "type": "shell", "key": "Shell" },
+    { "type": "memory", "key": "Memory" },
+    { "type": "uptime", "key": "Uptime" }
+  ]
+}

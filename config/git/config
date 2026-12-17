@@ -1,0 +1,42 @@
+[init]
+	defaultBranch = main
+[color]
+	ui = auto
+[color "status"]
+	header = "#c0caf5"
+	branch = "#bb9af7"
+	added = "#9ece6a"
+	changed = "#e0af68"
+	untracked = "#7dcfff"
+	unmerged = "#f7768e"
+[color "diff"]
+	meta = "#bb9af7"
+	frag = "#7aa2f7"
+	old = "#f7768e"
+	new = "#9ece6a"
+[color "branch"]
+	current = "#73daca"
+	local = "#c0caf5"
+	remote = "#bb9af7"
+[color "decorate"]
+	branch = "#9ece6a"
+	remoteBranch = "#7aa2f7"
+	tag = "#e0af68"
+	HEAD = "#73daca"
+
+[pager]
+	diff = "if command -v delta >/dev/null 2>&1; then exec delta; else exec less; fi"
+	show = "if command -v delta >/dev/null 2>&1; then exec delta; else exec less; fi"
+[delta]
+	dark = true
+	syntax-theme = Tokyo Night
+	line-numbers = true
+	navigate = true
+	file-style = "#bb9af7 bold"
+	hunk-header-style = "file line-number syntax"
+	plus-style = "syntax #22352e"
+	plus-emph-style = "syntax #34513d"
+	minus-style = "syntax #392938"
+	minus-emph-style = "syntax #573646"
+[core]
+	sshCommand = ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes

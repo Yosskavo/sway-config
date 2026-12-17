@@ -1,0 +1,4 @@
+# Match the Tokyo Night colors used by Kitty and the shell.
+--theme="Tokyo Night"
+--style=header-filename,numbers,grid
+--paging=never

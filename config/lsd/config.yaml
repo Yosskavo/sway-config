@@ -1,0 +1,12 @@
+color:
+  when: auto
+  theme: custom
+icons:
+  when: auto
+  theme: fancy
+  separator: " "
+sorting:
+  dir-grouping: first
+date: '+%d %b %H:%M'
+size: short
+symlink-arrow: '→'

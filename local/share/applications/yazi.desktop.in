@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Yazi File Manager
+GenericName=File Manager
+Comment=Browse files and folders in Kitty
+Icon=yazi
+Exec=@HOME@/.config/sway/file-manager %U
+TryExec=/usr/bin/yazi
+Terminal=false
+StartupNotify=true
+Categories=System;Utility;FileManager;FileTools;
+MimeType=inode/directory;
+Keywords=File;Manager;Explorer;Browser;

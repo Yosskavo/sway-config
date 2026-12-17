@@ -1,0 +1,4 @@
+[[mgr.prepend_keymap]]
+on = ["g", "s"]
+run = "cd ~/Pictures/Screenshots"
+desc = "Go to Screenshots"
