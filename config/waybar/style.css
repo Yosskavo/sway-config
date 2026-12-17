@@ -1,0 +1,233 @@
+/* Tokyo Night palette from https://github.com/folke/tokyonight.nvim */
+@define-color panel #1a1b26;
+@define-color outline #7aa2f7;
+@define-color text #c0caf5;
+@define-color muted #a9b1d6;
+
+* {
+  font-family: "MartianMono Nerd Font";
+  font-size: 11pt;
+  min-height: 0;
+}
+
+window#waybar {
+  background: transparent;
+  color: @text;
+}
+
+.modules-left,
+.modules-right,
+#media {
+  background: @panel;
+  border: 2px solid @outline;
+  border-radius: 11px;
+  padding: 3px 5px;
+}
+
+#workspaces button {
+  color: @muted;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  margin: 1px 1px;
+  padding: 0 5px;
+  min-width: 11px;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+#workspaces button:hover {
+  background: #3b4261;
+  color: @text;
+}
+
+#workspaces button.visible {
+  background: #292e42;
+}
+
+#workspaces button.focused {
+  background: #9ece6a;
+  color: #16161e;
+}
+
+#workspaces button.urgent {
+  background: #f7768e;
+  color: #16161e;
+}
+
+#mode,
+#custom-listening,
+#network,
+#bluetooth,
+#battery,
+#clock,
+#custom-details {
+  padding: 0 7px;
+}
+
+#mode,
+#custom-listening {
+  color: #bb9af7;
+}
+
+#media {
+  margin: 0 7px;
+  padding: 3px 8px;
+}
+
+#image {
+  padding: 0 4px;
+}
+
+#custom-listening {
+  padding: 0 6px 0 4px;
+}
+
+#pulseaudio {
+  color: #73daca;
+  padding: 0 7px;
+}
+
+#pulseaudio.muted {
+  color: #f7768e;
+}
+
+#custom-listening.idle {
+  color: @muted;
+}
+
+#tray {
+  background: @panel;
+  border: 1px dashed #545c7e;
+  border-radius: 9px;
+  padding: 0 5px;
+}
+
+#network { color: #73daca; }
+#bluetooth { color: #7aa2f7; }
+#network.disconnected,
+#bluetooth.off,
+#bluetooth.disabled,
+#bluetooth.no-controller { color: #8189ad; }
+
+#custom-details {
+  color: #e0af68;
+  font-size: 17pt;
+  padding: 0 9px;
+  border-radius: 6px;
+}
+
+#custom-details:hover,
+#media:hover { background: #292e42; }
+#battery { color: #9ece6a; }
+#battery.warning { color: #ff9e64; }
+#battery.critical { color: #f7768e; }
+#clock { color: #bb9af7; }
+
+tooltip {
+  background: @panel;
+  border: 1px solid #3b4261;
+  border-radius: 8px;
+}
+
+tooltip label {
+  color: @text;
+}
+
+/* Sway keeps the current empty workspace in its tree. Collapse its button. */
+#workspaces button.empty {
+  opacity: 0;
+  background: transparent;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+#workspaces button.empty label {
+  font-size: 0;
+  min-width: 0;
+}
+
+#pulseaudio.mic {
+  color: #bb9af7;
+}
+
+#pulseaudio.mic.source-muted {
+  color: #f7768e;
+}
+
+menu {
+  background: @panel;
+  color: @text;
+  border: 1px solid @outline;
+  border-radius: 10px;
+  padding: 6px;
+}
+
+menu menuitem {
+  color: @text;
+  padding: 5px 10px;
+  border-radius: 5px;
+}
+
+menu menuitem:hover,
+menu menuitem:selected,
+menu menuitem:focus {
+  color: #e0f6f4;
+  background: #234449;
+  box-shadow: inset 2px 0 #e0af68;
+}
+
+menu menuitem:disabled,
+menu menuitem:disabled label {
+  color: #8189ad;
+}
+
+menu separator {
+  color: #3b4261;
+  background: #3b4261;
+  min-height: 1px;
+  margin: 4px 6px;
+}
+
+menu.desktop-context {
+  border-color: #bb9af7;
+}
+
+#custom-windows {
+  color: #bb9af7;
+  padding: 0 8px;
+  border-radius: 5px;
+}
+#custom-windows:hover { background: #292e42; }
+
+#window,
+#custom-tray-drawer,
+#custom-notifications {
+  color: #73daca;
+  padding: 0 7px;
+  border-radius: 6px;
+}
+
+#window:hover,
+#custom-tray-drawer:hover,
+#custom-notifications:hover {
+  background: #234449;
+}
+
+window#waybar.empty #window {
+  padding: 0;
+  min-width: 0;
+}
+
+window#waybar.compact #network,
+window#waybar.compact #bluetooth,
+window#waybar.compact #pulseaudio,
+window#waybar.compact #clock,
+window#waybar.compact #battery,
+window#waybar.compact #custom-details,
+window#waybar.compact #custom-notifications {
+  padding-left: 4px;
+  padding-right: 4px;
+}

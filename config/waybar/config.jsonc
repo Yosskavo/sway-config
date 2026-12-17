@@ -1,0 +1,203 @@
+{
+  "id": "bottom-panel",
+  "ipc": true,
+  "layer": "top",
+  "position": "bottom",
+  "height": 40,
+  "margin": "0 18 10 18",
+  "fixed-center": true,
+  "modules-left": [
+    "sway/workspaces",
+    "sway/mode",
+    "custom/windows",
+    "group/tray"
+  ],
+  "modules-center": [
+    "group/media"
+  ],
+  "modules-right": [
+    "sway/window",
+    "network",
+    "bluetooth",
+    "pulseaudio",
+    "pulseaudio#mic",
+    "clock",
+    "battery",
+    "custom/notifications",
+    "custom/details"
+  ],
+  "sway/workspaces": {
+    "format": "{name}",
+    "disable-scroll": true,
+    "ignore-workspaces": [
+      "^__sway_grid_staging_[0-9]+$"
+    ]
+  },
+  "sway/mode": {
+    "format": "{}"
+  },
+  "custom/listening": {
+    "exec": "~/.config/waybar/listening.py",
+    "interval": 2,
+    "return-type": "json",
+    "format": "{}",
+    "max-length": 24,
+    "on-click": "~/.config/waybar/panel-popup media",
+    "on-click-middle": "~/.config/waybar/listening.py previous",
+    "on-click-right": "~/.config/waybar/listening.py next",
+    "exec-on-event": false
+  },
+  "battery": {
+    "format": "{icon}  {capacity}%",
+    "format-charging": "  {capacity}%",
+    "format-plugged": "  {capacity}%",
+    "format-icons": [
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "states": {
+      "warning": 20,
+      "critical": 5
+    },
+    "menu": "on-click-right",
+    "menu-file": "~/.config/waybar/desktop-menu.xml",
+    "menu-actions": {
+      "apps": "rofi -show drun",
+      "settings": "~/.config/sway/settings-menu.py",
+      "shortcuts": "~/.config/sway/keybindings.py",
+      "system": "~/.config/waybar/panel-popup system",
+      "screenshot": "~/.config/sway/screenshot.py region",
+      "lock": "~/.config/sway/lock-screen",
+      "files": "~/.config/sway/file-manager",
+      "screenshots_folder": "~/.config/sway/file-manager --screenshots",
+      "notifications": "~/.config/waybar/panel-popup notifications"
+    }
+  },
+  "clock": {
+    "format": "{:%d %b  %H:%M}",
+    "tooltip-format": "{:%A, %d %B %Y}",
+    "menu": "on-click-right",
+    "menu-file": "~/.config/waybar/desktop-menu.xml",
+    "menu-actions": {
+      "apps": "rofi -show drun",
+      "settings": "~/.config/sway/settings-menu.py",
+      "shortcuts": "~/.config/sway/keybindings.py",
+      "system": "~/.config/waybar/panel-popup system",
+      "screenshot": "~/.config/sway/screenshot.py region",
+      "lock": "~/.config/sway/lock-screen",
+      "files": "~/.config/sway/file-manager",
+      "screenshots_folder": "~/.config/sway/file-manager --screenshots",
+      "notifications": "~/.config/waybar/panel-popup notifications"
+    }
+  },
+  "tray": {
+    "icon-size": 20,
+    "spacing": 5
+  },
+  "network": {
+    "format-wifi": "",
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰤮",
+    "tooltip-format-wifi": "{essid} · {signalStrength}%",
+    "tooltip-format-ethernet": "{ifname} · {ipaddr}",
+    "tooltip-format-disconnected": "Network disconnected",
+    "on-click": "~/.config/sway/settings-menu.py wifi"
+  },
+  "bluetooth": {
+    "format": "",
+    "format-connected": "",
+    "format-off": "",
+    "format-disabled": "",
+    "format-no-controller": "",
+    "tooltip-format": "Bluetooth · {status}",
+    "on-click": "~/.config/sway/settings-menu.py bluetooth"
+  },
+  "custom/details": {
+    "format": "⋮",
+    "tooltip-format": "Left-click for system information · Right-click for desktop menu",
+    "on-click": "~/.config/waybar/panel-popup system",
+    "menu": "on-click-right",
+    "menu-file": "~/.config/waybar/desktop-menu.xml",
+    "menu-actions": {
+      "apps": "rofi -show drun",
+      "settings": "~/.config/sway/settings-menu.py",
+      "shortcuts": "~/.config/sway/keybindings.py",
+      "system": "~/.config/waybar/panel-popup system",
+      "screenshot": "~/.config/sway/screenshot.py region",
+      "lock": "~/.config/sway/lock-screen",
+      "files": "~/.config/sway/file-manager",
+      "screenshots_folder": "~/.config/sway/file-manager --screenshots",
+      "notifications": "~/.config/waybar/panel-popup notifications"
+    }
+  },
+  "group/media": {
+    "orientation": "horizontal",
+    "modules": [
+      "image#player",
+      "custom/listening"
+    ]
+  },
+  "image#player": {
+    "exec": "~/.config/waybar/panel-popup icon",
+    "interval": 2,
+    "size": 22,
+    "tooltip": false,
+    "on-click": "~/.config/waybar/panel-popup media"
+  },
+  "pulseaudio": {
+    "format": "",
+    "format-muted": "󰝟",
+    "tooltip-format": "Speakers · {volume}%",
+    "on-click": "~/.config/sway/osd --output-volume mute-toggle",
+    "on-scroll-up": "~/.config/sway/osd --output-volume +5",
+    "on-scroll-down": "~/.config/sway/osd --output-volume -5"
+  },
+  "pulseaudio#mic": {
+    "target": "source",
+    "format": "{format_source}",
+    "format-muted": "{format_source}",
+    "format-bluetooth": "{format_source}",
+    "format-bluetooth-muted": "{format_source}",
+    "format-source": "",
+    "format-source-muted": "",
+    "tooltip-format": "Microphone · {source_desc}",
+    "on-click": "~/.config/sway/osd --input-volume mute-toggle",
+    "on-scroll-up": ":",
+    "on-scroll-down": ":"
+  },
+  "custom/windows": {
+    "format": "Apps",
+    "tooltip-format": "Open windows · Arrow keys and Enter",
+    "on-click": "~/.config/waybar/panel-popup windows"
+  },
+  "group/tray": {
+    "orientation": "horizontal",
+    "drawer": {
+      "transition-duration": 180,
+      "children-class": "tray-drawer"
+    },
+    "modules": [
+      "custom/tray-drawer",
+      "tray"
+    ]
+  },
+  "custom/tray-drawer": {
+    "format": "‹",
+    "tooltip-format": "Background applications"
+  },
+  "sway/window": {
+    "format": " ",
+    "icon": true,
+    "icon-size": 22,
+    "tooltip": false,
+    "on-click": "~/.config/waybar/panel-popup windows"
+  },
+  "custom/notifications": {
+    "format": "",
+    "tooltip-format": "Notification history",
+    "on-click": "~/.config/waybar/panel-popup notifications"
+  }
+}

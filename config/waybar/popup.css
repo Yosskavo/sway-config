@@ -1,0 +1,145 @@
+window.panel-popup {
+  background: transparent;
+  color: #c0caf5;
+  font-family: "MartianMono Nerd Font";
+  font-size: 11pt;
+}
+
+.popup-card {
+  background: #1a1b26;
+  border: 2px solid #7aa2f7;
+  border-radius: 14px;
+  padding: 15px;
+}
+
+.popup-heading {
+  color: #bb9af7;
+  font-size: 13pt;
+  font-weight: 700;
+}
+
+.popup-track {
+  color: #c0caf5;
+  font-size: 13pt;
+  font-weight: 700;
+}
+
+.popup-secondary { color: #a9b1d6; }
+.popup-time { color: #73daca; }
+.popup-album { color: #bb9af7; }
+
+.artwork {
+  background: #292e42;
+  color: #73daca;
+  border-radius: 9px;
+}
+
+.metric {
+  background: #242534;
+  border: 1px solid #3b4261;
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+
+.metric-value { color: #e0af68; }
+
+progressbar trough {
+  background: #3b4261;
+  border: 0;
+  border-radius: 4px;
+  min-height: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+progressbar progress {
+  background: #73daca;
+  border: 0;
+  border-radius: 4px;
+  min-height: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.metric progressbar progress { background: #9ece6a; }
+
+.popup-card button {
+  background: #292e42;
+  color: #c0caf5;
+  border: 0;
+  border-radius: 7px;
+  padding: 3px 8px;
+  min-height: 23px;
+}
+
+.popup-card button:hover { background: #3b4261; }
+
+.popup-card button.window-tile {
+  min-width: 63px;
+  min-height: 62px;
+  padding: 6px;
+  border: 1px solid #3b4261;
+}
+
+.popup-card button.window-tile:hover {
+  background: #283457;
+  border-color: #7aa2f7;
+}
+
+.popup-card button.selected-tile,
+.popup-card button.selected-tile:hover {
+  background: #234449;
+  border-color: #73daca;
+  color: #e0f6f4;
+}
+
+.window-actions {
+  border-color: #73daca;
+}
+
+.window-actions .popup-heading {
+  color: #73daca;
+}
+
+.popup-card button:focus-visible,
+.window-actions dropdown:focus-within > button {
+  outline: 2px solid #e0af68;
+  outline-offset: -3px;
+}
+
+.popup-card button.window-danger { color: #f7768e; }
+
+.popup-card button:hover,
+.popup-card button.media-playing {
+  color: #e0f6f4;
+  background: #234449;
+}
+
+.popup-card button:active {
+  background: #2e575a;
+}
+
+.popup-section {
+  color: #73daca;
+  font-weight: bold;
+  padding-top: 3px;
+}
+
+.notification-row {
+  background: #24283b;
+  border: 1px solid #3b4261;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.notification-title {
+  color: #c0caf5;
+  font-weight: bold;
+}
+
+.notification-app-icon {
+  color: #73daca;
+  margin-top: 2px;
+}

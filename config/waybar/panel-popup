@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+directory=${0%/*}
+libraries="$directory/popup-runtime/lib"
+if [ -f "$libraries/libgtk4-layer-shell.so.0" ]; then
+    export LD_LIBRARY_PATH="$libraries${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export LD_PRELOAD="$libraries/libgtk4-layer-shell.so.0${LD_PRELOAD:+:$LD_PRELOAD}"
+    export GI_TYPELIB_PATH="$libraries/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+    export PYTHONPATH="$directory/popup-runtime/python${PYTHONPATH:+:$PYTHONPATH}"
+elif [ -f /usr/lib/libgtk4-layer-shell.so.0 ]; then
+    export LD_PRELOAD="/usr/lib/libgtk4-layer-shell.so.0${LD_PRELOAD:+:$LD_PRELOAD}"
+fi
+case "${1:-}" in
+    icon|watch) exec /usr/bin/python3 "$directory/media-tools.py" "$@" ;;
+    *) exec /usr/bin/python3 "$directory/panel-popup.py" "$@" ;;
+esac

@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='utf-8'?>
+<interface>
+  <requires lib="gtk+" version="3.20" />
+  <object class="GtkMenu" id="menu">
+    <style>
+      <class name="desktop-context" />
+    </style>
+    <child>
+      <object class="GtkMenuItem" id="apps">
+        <property name="label">Applications</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="files">
+        <property name="label">File Manager</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="settings">
+        <property name="label">Desktop settings</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="shortcuts">
+        <property name="label">Keyboard shortcuts</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkSeparatorMenuItem" />
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="notifications">
+        <property name="label">Notification history</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="system">
+        <property name="label">System information</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="screenshot">
+        <property name="label">Capture a region</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="screenshots_folder">
+        <property name="label">Open Screenshots Folder</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkMenuItem" id="lock">
+        <property name="label">Lock screen</property>
+      </object>
+    </child>
+  </object>
+</interface>

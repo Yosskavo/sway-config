@@ -1,0 +1,46 @@
+# Tokyo Night palette from https://github.com/folke/tokyonight.nvim
+font=MartianMono Nerd Font 11
+anchor=bottom-right
+layer=overlay
+width=345
+outer-margin=12,18,12,18
+margin=8,0,0,0
+padding=12,14
+border-size=2
+border-radius=12
+background-color=#1a1b26
+text-color=#c0caf5
+border-color=#bb9af7
+progress-color=over #3d315b
+max-visible=4
+max-history=80
+max-icon-size=32
+icon-location=left
+icon-path=/usr/share/icons/Adwaita
+on-notify=exec /usr/bin/python3 "${XDG_CONFIG_HOME:-$HOME/.config}/waybar/notification_archive.py" "$id"
+default-timeout=6000
+format=<b>%s</b>\n%b
+
+[urgency=critical]
+border-color=#f7768e
+default-timeout=20000
+
+[app-name=Screenshot]
+border-color=#73daca
+max-icon-size=90
+default-timeout=10000
+on-button-left=invoke-default-action
+on-button-middle=invoke-action folder
+on-button-right=exec makoctl menu -n "$id" rofi -dmenu -p Screenshot -no-custom
+
+[app-name=Battery urgency=low]
+border-color=#e0af68
+default-timeout=8000
+
+[app-name=Battery urgency=normal]
+border-color=#ff9e64
+default-timeout=12000
+
+[app-name=Battery urgency=critical]
+background-color=#281e2b
+border-color=#f7768e
