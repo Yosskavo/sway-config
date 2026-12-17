@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.before-*
+*.bak
+*.sqlite3*
+*.log
+.zsh_history
+.wallpaper/
+.ssh/
+runtime/
+popup-runtime/
+osd-runtime/
+file-manager-runtime/
+config/sway/bin/
+config/swaylock/swaylock-wave
+config/sway/settings-swaybg

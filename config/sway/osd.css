@@ -1,0 +1,48 @@
+window#osd {
+  color: #c0caf5;
+  background: #1a1b26;
+  border: 1px solid #bb9af7;
+  border-radius: 15px;
+}
+
+window#osd #container {
+  margin: 13px 16px;
+}
+
+window#osd image {
+  color: #73daca;
+}
+
+window#osd label {
+  font-family: "MartianMono Nerd Font";
+  color: #c0caf5;
+  font-weight: 600;
+}
+
+window#osd progressbar {
+  min-width: 190px;
+  background: transparent;
+  border: none;
+}
+
+window#osd trough,
+window#osd progress {
+  min-height: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+}
+
+window#osd trough {
+  background: #3b4261;
+}
+
+window#osd progress {
+  background: #ff9e64;
+}
+
+window#osd progressbar:disabled progress {
+  background: #f7768e;
+}

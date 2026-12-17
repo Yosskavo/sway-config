@@ -1,0 +1,7 @@
+#!/bin/sh
+# Swaylock waits until the session is secured before returning with -f.
+locker="${XDG_CONFIG_HOME:-$HOME/.config}/swaylock/swaylock-wave"
+if [ ! -x "$locker" ] || ! "$locker" -f; then
+	/usr/bin/swaylock -f || exit "$?"
+fi
+timeout 4 playerctl --all-players pause >/dev/null 2>&1 || :

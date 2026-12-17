@@ -1,0 +1,6 @@
+#!/bin/sh
+# Prefer the Arch package once it is installed.
+if [ -x /usr/bin/swaybg ]; then
+    exec /usr/bin/swaybg "$@"
+fi
+exec "${0%/*}/settings-swaybg" "$@"

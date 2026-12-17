@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+config_dir=${0%/*}
+program=swayosd-client
+if [ "${1:-}" = server ]; then
+    shift
+    program=swayosd-server
+    set -- --style "$config_dir/osd.css" "$@"
+fi
+if command -v "$program" >/dev/null 2>&1; then
+    exec "$program" --config "$config_dir/osd.toml" "$@"
+fi
+export LD_LIBRARY_PATH="$config_dir/osd-runtime/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$config_dir/osd-runtime/$program" --config "$config_dir/osd.toml" "$@"

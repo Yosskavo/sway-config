@@ -1,0 +1,11 @@
+configuration {
+    font: "MartianMono Nerd Font 12";
+    show-icons: true;
+    icon-theme: "Adwaita";
+    display-drun: "Apps";
+    matching: "fuzzy";
+    sort: true;
+    sorting-method: "fzf";
+}
+
+@theme "tokyonight"

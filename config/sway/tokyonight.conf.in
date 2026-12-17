@@ -1,0 +1,19 @@
+# Tokyo Night palette from https://github.com/folke/tokyonight.nvim
+font pango:MartianMono Nerd Font 11
+default_border pixel 2
+default_floating_border pixel 2
+gaps inner 8
+gaps outer 4
+
+# Class                   border  background text    indicator child_border
+client.focused            #73daca #234449    #c0caf5 #e0af68   #73daca
+client.focused_inactive   #3b4261 #292e42    #a9b1d6 #3b4261   #3b4261
+client.unfocused          #292e42 #16161e    #a9b1d6 #292e42   #292e42
+client.urgent             #f7768e #f7768e    #1a1b26 #f7768e   #f7768e
+client.placeholder        #292e42 #16161e    #a9b1d6 #292e42   #292e42
+
+bar {
+    id bottom-panel
+    position bottom
+    swaybar_command "@HOME@/.config/waybar/start-panel"
+}

@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Open Yazi in Kitty at home, screenshots, or directories from a file manager request."""
+
+import os
+from pathlib import Path
+import sys
+from urllib.parse import unquote, urlsplit
+
+from screenshot import pictures_directory
+
+args = sys.argv[1:]
+if args == ["--screenshots"]:
+    directory = pictures_directory() / "Screenshots"
+    directory.mkdir(parents=True, exist_ok=True)
+    args = [str(directory)]
+elif not args:
+    args = [str(Path.home())]
+
+entries = []
+for item in args:
+    location = urlsplit(item) if item.startswith("file://") else None
+    entries.append(unquote(location.path) if location and location.netloc in {"", "localhost"} else item)
+
+os.execvp("kitty", ["kitty", "--class", "yazi", "--title", "Yazi", "yazi", "--", *entries])
