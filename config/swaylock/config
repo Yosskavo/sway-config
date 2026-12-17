@@ -1,0 +1,39 @@
+# Tokyo Night palette from https://github.com/folke/tokyonight.nvim
+color=1a1b26
+font=MartianMono Nerd Font
+font-size=17
+indicator-idle-visible
+indicator-radius=72
+indicator-thickness=5
+indicator-caps-lock
+ignore-empty-password
+show-failed-attempts
+
+inside-color=16161e
+inside-clear-color=16161e
+inside-caps-lock-color=30273a
+inside-ver-color=213338
+inside-wrong-color=352532
+
+line-uses-inside
+ring-color=bb9af7
+ring-clear-color=545c7e
+ring-caps-lock-color=e0af68
+ring-ver-color=73daca
+ring-wrong-color=f7768e
+
+text-color=c0caf5
+text-clear-color=a9b1d6
+text-caps-lock-color=e0af68
+text-ver-color=73daca
+text-wrong-color=f7768e
+
+key-hl-color=9ece6a
+bs-hl-color=ff9e64
+caps-lock-key-hl-color=e0af68
+caps-lock-bs-hl-color=f7768e
+separator-color=1a1b26
+
+# Settings menu lock wallpaper
+scaling=fill
+# End settings menu lock wallpaper
