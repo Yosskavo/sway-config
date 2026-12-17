@@ -26,6 +26,7 @@ esac
 
 confirmation=$(choose_row "$label the computer?" "This will close your open apps." 1 \
     "Cancel" "$label") || exit 0
-if [ "$confirmation" = 1 ]; then
-    exec systemctl "$action"
+if [ "$confirmation" = 1 ] && ! error=$(systemctl "$action" 2>&1); then
+    rofi -e "$label failed.
+${error:-The system rejected the request.}" -theme "$config_home/rofi/sign-out.rasi"
 fi
