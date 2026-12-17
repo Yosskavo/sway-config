@@ -29,6 +29,8 @@ To use Yazi as the graphical directory handler, install its desktop entry and se
     sed "s|@HOME@|$HOME|g" local/share/applications/yazi.desktop.in > "$HOME/.local/share/applications/yazi.desktop"
     xdg-mime default yazi.desktop inode/directory
 
+Press **Super+Shift+E** to open the Tokyo Night log-out confirmation. Cancel is selected by default.
+
 ## Terminal shortcuts
 
 **Ctrl+T** finds files, **Alt+G** searches inside files and opens a match in Neovim, and **Ctrl+R** searches shell history. Type a prefix such as **git**, then use **Up** and **Down** to cycle through matching commands. In Kitty, **Ctrl+Alt+V/H** opens a split, **Ctrl+Alt+Arrow** changes panes, and adding **Shift** resizes the selected pane.

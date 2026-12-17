@@ -1,0 +1,14 @@
+#!/bin/sh
+# Keep Cancel selected by default. Only the explicit Log out row exits Sway.
+set -eu
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+choice=$(
+    printf '%s\n' 'Cancel' 'Log out' |
+        rofi -dmenu -p 'Log out of Sway?' -mesg 'This will close your open apps.' \
+            -theme "$config_home/rofi/sign-out.rasi" -no-show-icons -no-custom \
+            -format i -selected-row 0 -u 1
+) || exit 0
+
+if [ "$choice" = 1 ]; then
+    exec swaymsg -q exit
+fi

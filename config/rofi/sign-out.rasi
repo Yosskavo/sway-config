@@ -1,0 +1,47 @@
+@import "tokyonight.rasi"
+
+window {
+    width: 25em;
+    border-color: #7aa2f7;
+    padding: 16px;
+}
+
+mainbox {
+    spacing: 8px;
+}
+
+inputbar {
+    children: [ prompt ];
+    border: 0;
+    padding: 4px 8px;
+    background-color: transparent;
+}
+
+prompt {
+    font: "MartianMono Nerd Font Bold 14";
+    text-color: #c0caf5;
+}
+
+message {
+    padding: 0 8px 6px;
+}
+
+listview {
+    lines: 2;
+    spacing: 5px;
+}
+
+element {
+    children: [ element-text ];
+    padding: 9px 10px;
+}
+
+element selected.normal {
+    background-color: #234449;
+    text-color: #73daca;
+}
+
+element selected.urgent {
+    background-color: #462b40;
+    text-color: #f7768e;
+}
