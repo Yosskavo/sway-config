@@ -232,7 +232,7 @@ bindsym $mod+r mode "resize"
     # Take a screenshot and copy the image
     set $screenshot ~/.config/sway/screenshot.py
     bindsym --release Print exec $screenshot all
-    bindsym --release Shift+Print exec $screenshot region
+    bindsym --no-repeat Shift+Print exec $screenshot region
     bindsym --release $mod+Print exec $screenshot monitor
 
 #

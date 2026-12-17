@@ -3,7 +3,9 @@
 
 from datetime import datetime
 from html import escape
+import fcntl
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -79,10 +81,10 @@ def capture_options(mode):
     return ["-o", focused["name"]]
 
 
-def take_screenshot(mode):
+def capture_image(mode):
     options = capture_options(mode)
     if options is None:
-        return
+        return None
 
     directory = pictures_directory() / "Screenshots"
     directory.mkdir(parents=True, exist_ok=True)
@@ -100,9 +102,25 @@ def take_screenshot(mode):
         with destination.open("rb") as image:
             subprocess.run(["wl-copy", "--type", "image/png"], stdin=image, check=True)
     except (OSError, subprocess.CalledProcessError):
-        notify_capture(destination, copied=False)
+        return destination, False
+    return destination, True
+
+
+def take_screenshot(mode):
+    if mode == "region":
+        runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+        with (runtime / "sway-screenshot-region.lock").open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return
+            result = capture_image(mode)
     else:
-        notify_capture(destination, copied=True)
+        result = capture_image(mode)
+
+    # Notification actions can wait for minutes. Let the next capture start now.
+    if result is not None:
+        notify_capture(*result)
 
 
 if __name__ == "__main__":
