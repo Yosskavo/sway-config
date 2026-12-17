@@ -27,7 +27,7 @@ message {
 }
 
 listview {
-    lines: 2;
+    lines: 4;
     spacing: 5px;
 }
 

@@ -33,7 +33,7 @@ EXECUTABLES = {
     "file-manager": "Open Yazi",
     "workspace-grid.py": "Toggle sticky window",
     "settings-menu.py": "Open desktop settings", "keybindings.py": "Show keyboard shortcuts",
-    "sign-out": "Show the sign-out confirmation",
+    "sign-out": "Open the session and power menu",
 }
 HARDWARE = {
     "XF86AudioMute": "Toggle speaker mute", "XF86AudioMicMute": "Toggle microphone mute",

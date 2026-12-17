@@ -1,14 +1,31 @@
 #!/bin/sh
-# Keep Cancel selected by default. Only the explicit Log out row exits Sway.
+# Session actions from the Sway power menu.
 set -eu
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
-choice=$(
-    printf '%s\n' 'Cancel' 'Log out' |
-        rofi -dmenu -p 'Log out of Sway?' -mesg 'This will close your open apps.' \
-            -theme "$config_home/rofi/sign-out.rasi" -no-show-icons -no-custom \
-            -format i -selected-row 0 -u 1
-) || exit 0
 
-if [ "$choice" = 1 ]; then
-    exec swaymsg -q exit
+choose_row() {
+    prompt=$1
+    message=$2
+    urgent=$3
+    shift 3
+    printf '%s\n' "$@" |
+        rofi -dmenu -p "$prompt" -mesg "$message" \
+            -theme "$config_home/rofi/sign-out.rasi" -no-show-icons -no-custom \
+            -format i -selected-row 0 -u "$urgent"
+}
+
+choice=$(choose_row "Session actions" "Choose what to do with this session." 1,2,3 \
+    "Cancel" "Log out" "Restart" "Shut down") || exit 0
+
+case "$choice" in
+    1) exec swaymsg -q exit ;;
+    2) action=reboot; label=Restart ;;
+    3) action=poweroff; label="Shut down" ;;
+    *) exit 0 ;;
+esac
+
+confirmation=$(choose_row "$label the computer?" "This will close your open apps." 1 \
+    "Cancel" "$label") || exit 0
+if [ "$confirmation" = 1 ]; then
+    exec systemctl "$action"
 fi
