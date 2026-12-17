@@ -41,7 +41,7 @@ The Git example points at the conventional ~/.ssh/id_ed25519 identity for SSH re
 
 Run **lg** to open LazyGit with Nerd Font icons and Delta diffs. Yazi opens text in Neovim by default. Press **Shift+O** for the Neovide option, **g w** for wallpapers, and **g p** for projects. Neovide uses your Neovim colorscheme and MartianMono Nerd Font Mono.
 
-Install **pinentry** for GPG passphrase prompts and add the setting in `home/.gnupg/gpg-agent.conf` to your existing GPG agent configuration. Run `gpgconf --reload gpg-agent` to apply it. Zsh points SSH at the themed **x11-ssh-askpass** helper on XWayland, with Rofi available in a Wayland-only session.
+Install **pinentry** for GPG passphrase prompts and add the setting in `home/.gnupg/gpg-agent.conf` to your existing GPG agent configuration. Run `gpgconf --reload gpg-agent` to apply it. Graphical Zsh sessions use GTK Pinentry for both SSH and sudo. Open a new shell after installing the settings. For a script that needs a graphical sudo prompt, use `sudo -A` with the configured `SUDO_ASKPASS`.
 
 ## Optional builds and login theme
 

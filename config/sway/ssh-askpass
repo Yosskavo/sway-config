@@ -1,21 +1,2 @@
 #!/bin/sh
-
-if [ -n "${DISPLAY:-}" ] && [ -x /usr/lib/ssh/x11-ssh-askpass ]; then
-    exec /usr/lib/ssh/x11-ssh-askpass \
-        -xrm '*?.foreground: #c0caf5' \
-        -xrm '*?.background: #1a1b26' \
-        -xrm '*topShadowColor: #414868' \
-        -xrm '*bottomShadowColor: #16161e' \
-        -xrm '*borderColor: #7aa2f7' \
-        -xrm '*Indicator.foreground: #73daca' \
-        -xrm '*Indicator.background: #292e42' \
-        -xrm '*okButton.foreground: #9ece6a' \
-        -xrm '*cancelButton.foreground: #f7768e' \
-        "SSH: ${1:-Enter your passphrase}"
-fi
-
-if [ -n "${WAYLAND_DISPLAY:-}" ]; then
-    exec rofi -dmenu -password -p "${1:-SSH passphrase}"
-fi
-
-exit 1
+exec "${0%/*}/pinentry-askpass" --ssh "${1:-Enter your SSH passphrase}"

@@ -1,0 +1,103 @@
+#!/usr/bin/python3 -I
+
+import os
+import signal
+import subprocess
+import sys
+from urllib.parse import unquote_to_bytes
+
+
+def assuan_text(text):
+    return os.fsencode(text).replace(b"%", b"%25").replace(b"\r", b"%0D").replace(b"\n", b"%0A")
+
+
+def response(stream):
+    data = bytearray()
+    for line in stream:
+        line = line.rstrip(b"\r\n")
+        if line == b"OK" or line.startswith(b"OK "):
+            return data
+        if line == b"ERR" or line.startswith(b"ERR "):
+            break
+        if line.startswith(b"D "):
+            data.extend(unquote_to_bytes(line[2:]))
+    return None
+
+
+def request(pinentry, command):
+    pinentry.stdin.write(command + b"\n")
+    pinentry.stdin.flush()
+    return response(pinentry.stdout)
+
+
+def ask(title, description, mode):
+    env = os.environ.copy()
+    if env.get("WAYLAND_DISPLAY"):
+        # This GTK Pinentry checks for DISPLAY before initializing GTK.
+        # On a Wayland-only session, a placeholder passes that legacy check.
+        env["GDK_BACKEND"] = "wayland"
+        if not env.get("DISPLAY"):
+            env["DISPLAY"] = "wayland"
+    elif not env.get("DISPLAY"):
+        return None
+
+    with subprocess.Popen(
+        ["/usr/bin/pinentry-gtk"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        env=env,
+    ) as pinentry:
+        try:
+            if response(pinentry.stdout) is None:
+                return None
+            settings = [
+                b"SETTITLE " + assuan_text(title),
+                b"SETDESC " + assuan_text(description),
+            ]
+            if mode == "confirm":
+                settings += [b"SETOK Yes", b"SETCANCEL No"]
+            elif mode == "secret":
+                settings += [b"SETPROMPT Password:"]
+            for setting in settings:
+                if request(pinentry, setting) is None:
+                    return None
+            command = {"secret": b"GETPIN", "confirm": b"CONFIRM", "none": b"MESSAGE"}[mode]
+            reply = request(pinentry, command)
+            if reply is not None:
+                request(pinentry, b"BYE")
+            return reply
+        except KeyboardInterrupt:
+            pinentry.terminate()
+            raise
+
+
+def main(args):
+    ssh = len(args) == 2 and args[0] == "--ssh"
+    description = args[-1] if args else "Enter your password"
+    title = "OpenSSH authentication" if ssh else "Administrator authentication"
+    hint = os.environ.get("SSH_ASKPASS_PROMPT") if ssh else None
+    mode = hint if hint in ("confirm", "none") else "secret"
+    try:
+        reply = ask(title, description, mode)
+        if reply is None:
+            return 1
+        if mode == "confirm":
+            reply = b"yes"
+        if mode != "none":
+            if any(byte in reply for byte in (b"\x00", b"\r", b"\n")):
+                return 1
+            sys.stdout.buffer.write(reply + b"\n")
+            sys.stdout.buffer.flush()
+    except (OSError, KeyboardInterrupt):
+        return 1
+    return 0
+
+
+def interrupt(_signal_number, _frame):
+    raise KeyboardInterrupt
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, interrupt)
+    sys.exit(main(sys.argv[1:]))

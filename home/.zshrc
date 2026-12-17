@@ -239,4 +239,7 @@ fi
 if [[ -t 0 ]]; then
   export GPG_TTY="$(tty)"
 fi
-export SSH_ASKPASS="${XDG_CONFIG_HOME:-$HOME/.config}/sway/ssh-askpass"
+
+if [[ -r "${XDG_CONFIG_HOME:-$HOME/.config}/sway/zsh-auth.zsh" ]]; then
+  source "${XDG_CONFIG_HOME:-$HOME/.config}/sway/zsh-auth.zsh"
+fi
