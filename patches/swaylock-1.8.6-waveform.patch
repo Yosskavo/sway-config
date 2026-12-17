@@ -1,0 +1,644 @@
+--- a/include/swaylock.h
++++ b/include/swaylock.h
+@@ -135,6 +135,7 @@
+ void swaylock_handle_key(struct swaylock_state *state,
+ 		xkb_keysym_t keysym, uint32_t codepoint);
+ 
++void init_lock_visuals(struct swaylock_state *state);
+ void render(struct swaylock_surface *surface);
+ void damage_state(struct swaylock_state *state);
+ void clear_password_buffer(struct swaylock_password *pw);
+--- a/main.c
++++ b/main.c
+@@ -172,14 +172,6 @@
+ static const struct ext_session_lock_surface_v1_listener ext_session_lock_surface_v1_listener = {
+ 	.configure = ext_session_lock_surface_v1_handle_configure,
+ };
+-
+-void damage_state(struct swaylock_state *state) {
+-	struct swaylock_surface *surface;
+-	wl_list_for_each(surface, &state->surfaces, link) {
+-		surface->dirty = true;
+-		render(surface);
+-	}
+-}
+ 
+ static void handle_wl_output_geometry(void *data, struct wl_output *wl_output,
+ 		int32_t x, int32_t y, int32_t width_mm, int32_t height_mm,
+@@ -1180,6 +1172,7 @@
+ 		return EXIT_FAILURE;
+ 	}
+ 	state.eventloop = loop_create();
++	init_lock_visuals(&state);
+ 
+ 	struct wl_registry *registry = wl_display_get_registry(state.display);
+ 	wl_registry_add_listener(registry, &registry_listener, &state);
+--- a/render.c
++++ b/render.c
+@@ -1,4 +1,9 @@
++#include <glob.h>
++#include <limits.h>
+ #include <math.h>
++#include <string.h>
++#include <time.h>
++#include <unistd.h>
+ #include <stdlib.h>
+ #include <stdio.h>
+ #include <wayland-client.h>
+@@ -6,31 +11,76 @@
+ #include "background-image.h"
+ #include "swaylock.h"
+ #include "log.h"
++#include "loop.h"
+ 
+ #define M_PI 3.14159265358979323846
+-const float TYPE_INDICATOR_RANGE = M_PI / 3.0f;
+-
+-static void set_color_for_state(cairo_t *cairo, struct swaylock_state *state,
+-		struct swaylock_colorset *colorset) {
+-	if (state->input_state == INPUT_STATE_CLEAR) {
+-		cairo_set_source_u32(cairo, colorset->cleared);
+-	} else if (state->auth_state == AUTH_STATE_VALIDATING) {
+-		cairo_set_source_u32(cairo, colorset->verifying);
+-	} else if (state->auth_state == AUTH_STATE_INVALID) {
+-		cairo_set_source_u32(cairo, colorset->wrong);
+-	} else {
+-		if (state->xkb.caps_lock && state->args.show_caps_lock_indicator) {
+-			cairo_set_source_u32(cairo, colorset->caps_lock);
+-		} else if (state->xkb.caps_lock && !state->args.show_caps_lock_indicator &&
+-				state->args.show_caps_lock_text) {
+-			uint32_t inputtextcolor = state->args.colors.text.input;
+-			state->args.colors.text.input = state->args.colors.text.caps_lock;
+-			cairo_set_source_u32(cairo, colorset->input);
+-			state->args.colors.text.input = inputtextcolor;
+-		} else {
+-			cairo_set_source_u32(cairo, colorset->input);
+-		}
+-	}
++static cairo_surface_t *avatar;
++static char footer_text[128];
++static double last_activity = -1;
++static double last_footer_check;
++static bool waving;
++static struct loop_timer *visual_timer;
++
++static cairo_surface_t *load_avatar(void);
++static void update_footer(char *text, size_t size);
++
++static double monotonic_time(void) {
++	struct timespec now;
++	clock_gettime(CLOCK_MONOTONIC, &now);
++	return now.tv_sec + now.tv_nsec / 1e9;
++}
++
++static void refresh_surfaces(struct swaylock_state *state) {
++	struct swaylock_surface *surface;
++	wl_list_for_each(surface, &state->surfaces, link) {
++		surface->dirty = true;
++		render(surface);
++	}
++}
++
++static void visual_tick(void *data) {
++	struct swaylock_state *state = data;
++	double now = monotonic_time();
++	bool repaint = waving;
++	waving = now - last_activity < .52;
++	if (now - last_footer_check >= .99) {
++		char updated[sizeof(footer_text)] = "";
++		update_footer(updated, sizeof(updated));
++		if (strcmp(updated, footer_text) != 0) {
++			memcpy(footer_text, updated, sizeof(footer_text));
++			repaint = true;
++		}
++		last_footer_check = now;
++	}
++	if (repaint) {
++		refresh_surfaces(state);
++	}
++	visual_timer = loop_add_timer(state->eventloop, waving ? 40 : 1000,
++		visual_tick, state);
++}
++
++void init_lock_visuals(struct swaylock_state *state) {
++	avatar = load_avatar();
++	visual_tick(state);
++}
++
++void damage_state(struct swaylock_state *state) {
++	// Consume only Swaylock's existing visual activity state.
++	if (state->input_state == INPUT_STATE_LETTER ||
++			state->input_state == INPUT_STATE_BACKSPACE) {
++		last_activity = monotonic_time();
++		if (!waving) {
++			if (visual_timer) {
++				loop_remove_timer(state->eventloop, visual_timer);
++			}
++			waving = true;
++			visual_timer = loop_add_timer(state->eventloop, 40, visual_tick, state);
++		}
++	} else if (state->auth_state != AUTH_STATE_IDLE ||
++			state->input_state == INPUT_STATE_CLEAR) {
++		last_activity = -1;
++	}
++	refresh_surfaces(state);
+ }
+ 
+ static void surface_frame_handle_done(void *data, struct wl_callback *callback,
+@@ -102,8 +152,7 @@
+ 	// It is possible for the surface scale to change even if the wl_buffer size hasn't
+ 	wl_surface_set_buffer_scale(surface->surface, surface->scale);
+ 
+-	render_frame(surface);
+-	surface->dirty = false;
++	surface->dirty = !render_frame(surface);
+ 	surface->frame = wl_surface_frame(surface->surface);
+ 	wl_callback_add_listener(surface->frame, &surface_frame_listener, surface);
+ 	wl_surface_commit(surface->surface);
+@@ -113,289 +162,214 @@
+ 	}
+ }
+ 
+-static void configure_font_drawing(cairo_t *cairo, struct swaylock_state *state,
+-		enum wl_output_subpixel subpixel, int arc_radius) {
+-	cairo_font_options_t *fo = cairo_font_options_create();
+-	cairo_font_options_set_hint_style(fo, CAIRO_HINT_STYLE_FULL);
+-	cairo_font_options_set_antialias(fo, CAIRO_ANTIALIAS_SUBPIXEL);
+-	cairo_font_options_set_subpixel_order(fo, to_cairo_subpixel_order(subpixel));
+-
+-	cairo_set_font_options(cairo, fo);
+-	cairo_select_font_face(cairo, state->args.font,
+-		CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
+-	if (state->args.font_size > 0) {
+-		cairo_set_font_size(cairo, state->args.font_size);
++static cairo_surface_t *load_avatar(void) {
++	const char *home = getenv("HOME");
++	char path[PATH_MAX];
++	if (!home || snprintf(path, sizeof(path), "%s/.wallpaper/.face", home)
++			>= (int)sizeof(path)) {
++		return NULL;
++	}
++	cairo_surface_t *image = cairo_image_surface_create_from_png(path);
++	if (cairo_surface_status(image) != CAIRO_STATUS_SUCCESS) {
++		cairo_surface_destroy(image);
++		return NULL;
++	}
++	return image;
++}
++
++static void update_footer(char *text, size_t size) {
++	time_t now = time(NULL);
++	struct tm local;
++	if (!localtime_r(&now, &local)) {
++		return;
++	}
++	strftime(text, size, "%H:%M   ·   %a %d %b", &local);
++	glob_t batteries = {0};
++	if (glob("/sys/class/power_supply/BAT*/capacity", 0, NULL, &batteries) == 0) {
++		unsigned int total = 0, count = 0;
++		for (size_t i = 0; i < batteries.gl_pathc; i++) {
++			FILE *file = fopen(batteries.gl_pathv[i], "r");
++			unsigned int value;
++			if (file && fscanf(file, "%u", &value) == 1 && value <= 100) {
++				total += value;
++				count++;
++			}
++			if (file) {
++				fclose(file);
++			}
++		}
++		if (count) {
++			size_t len = strlen(text);
++			snprintf(text + len, size - len, "   ·   %u%%", total / count);
++		}
++	}
++	globfree(&batteries);
++}
++
++static void rounded_rect(cairo_t *cr, double x, double y, double w, double h,
++		double radius) {
++	radius = fmin(radius, fmin(w, h) / 2);
++	cairo_new_sub_path(cr);
++	cairo_arc(cr, x + w - radius, y + radius, radius, -M_PI / 2, 0);
++	cairo_arc(cr, x + w - radius, y + h - radius, radius, 0, M_PI / 2);
++	cairo_arc(cr, x + radius, y + h - radius, radius, M_PI / 2, M_PI);
++	cairo_arc(cr, x + radius, y + radius, radius, M_PI, 3 * M_PI / 2);
++	cairo_close_path(cr);
++}
++
++static void draw_avatar(cairo_t *cr, double x, double y, double radius) {
++	cairo_save(cr);
++	cairo_arc(cr, x, y, radius, 0, 2 * M_PI);
++	cairo_clip(cr);
++	cairo_set_source_u32(cr, 0x24283bff);
++	cairo_paint(cr);
++	if (avatar) {
++		double w = cairo_image_surface_get_width(avatar);
++		double h = cairo_image_surface_get_height(avatar);
++		double scale = 2 * radius / fmin(w, h);
++		cairo_translate(cr, x - w * scale / 2, y - h * scale / 2);
++		cairo_scale(cr, scale, scale);
++		cairo_set_source_surface(cr, avatar, 0, 0);
++		cairo_paint(cr);
+ 	} else {
+-		cairo_set_font_size(cairo, arc_radius / 3.0f);
+-	}
+-	cairo_font_options_destroy(fo);
++		cairo_set_source_u32(cr, 0xc0caf5ff);
++		cairo_arc(cr, x, y - radius * .25, radius * .22, 0, 2 * M_PI);
++		cairo_fill(cr);
++		cairo_arc(cr, x, y + radius * .59, radius * .47, M_PI, 2 * M_PI);
++		cairo_close_path(cr);
++		cairo_fill(cr);
++	}
++	cairo_restore(cr);
++	cairo_arc(cr, x, y, radius, 0, 2 * M_PI);
++	cairo_set_source_u32(cr, 0xbb9af7ff);
++	cairo_set_line_width(cr, 2);
++	cairo_stroke(cr);
++}
++
++static void centered_text(cairo_t *cr, const char *text, double x, double y) {
++	cairo_text_extents_t ink;
++	cairo_text_extents(cr, text, &ink);
++	cairo_move_to(cr, x - ink.x_bearing - ink.width / 2,
++		y - ink.y_bearing - ink.height / 2);
++	cairo_show_text(cr, text);
++}
++
++static void draw_lock_layout(cairo_t *cr, double w, double h,
++		const char *font, bool has_wallpaper, double now, double activity,
++		const char *footer, const char *status, uint32_t color) {
++	const double center = w / 2;
++	const double line_y = h * .55;
++	const double radius = fmin(53, fmin(w, h) * .075);
++	const double half_line = fmin(w * .15, 250);
++
++	cairo_set_source_u32(cr, has_wallpaper ? 0x1a1b26bf : 0x1a1b26ff);
++	cairo_paint(cr);
++
++	draw_avatar(cr, center, h * .375, radius);
++
++	// Animate one continuous wave from a short, generic typing pulse.
++	const double strength = fmin(1, fmax(0, (activity + .52 - now) / .32));
++	const double phase = fmod(now * 19, 2 * M_PI);
++	cairo_pattern_t *stroke = cairo_pattern_create_linear(center - half_line, 0,
++		center + half_line, 0);
++	cairo_pattern_add_color_stop_rgb(stroke, 0, .48, .64, .97);
++	cairo_pattern_add_color_stop_rgb(stroke, .5, .73, .60, .97);
++	cairo_pattern_add_color_stop_rgb(stroke, 1, .45, .85, .79);
++	cairo_set_source(cr, stroke);
++	cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
++	cairo_set_line_width(cr, 2.5);
++	cairo_move_to(cr, center - half_line, line_y);
++	for (int i = 1; i <= 120; i++) {
++		double t = i / 120.0;
++		double envelope = sin(M_PI * t);
++		double wave = (sin(t * 31 - phase) + .31 * sin(t * 59 + phase)) *
++			envelope * envelope * strength * fmin(15, h * .025);
++		cairo_line_to(cr, center + (2 * t - 1) * half_line, line_y + wave);
++	}
++	cairo_stroke(cr);
++	cairo_pattern_destroy(stroke);
++
++	cairo_select_font_face(cr, font, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
++	cairo_set_font_size(cr, fmin(17, h * .04));
++	if (status) {
++		cairo_set_source_u32(cr, color);
++		centered_text(cr, status, center, line_y + fmin(45, h * .1));
++	}
++
++	cairo_set_font_size(cr, fmin(16, w * .035));
++	cairo_text_extents_t ink;
++	cairo_text_extents(cr, footer, &ink);
++	double box_width = ink.width + 32;
++	double box_height = fmin(34, h * .095);
++	double box_y = h - fmin(28, h * .045) - box_height;
++	rounded_rect(cr, center - box_width / 2, box_y, box_width, box_height, 7);
++	cairo_set_source_u32(cr, 0x24283bf0);
++	cairo_fill_preserve(cr);
++	cairo_set_source_u32(cr, 0x7aa2f7b3);
++	cairo_set_line_width(cr, 1);
++	cairo_stroke(cr);
++	cairo_set_source_u32(cr, 0xc0caf5ff);
++	centered_text(cr, footer, center, box_y + box_height / 2);
+ }
+ 
+ static bool render_frame(struct swaylock_surface *surface) {
+ 	struct swaylock_state *state = surface->state;
+-
+-	// First, compute the text that will be drawn, if any, since this
+-	// determines the size/positioning of the surface
+-
+-	char attempts[4]; // like i3lock: count no more than 999
+-	char *text = NULL;
+-	const char *layout_text = NULL;
+-
+-	bool draw_indicator = state->args.show_indicator &&
+-		(state->auth_state != AUTH_STATE_IDLE ||
+-			state->input_state != INPUT_STATE_IDLE ||
+-			state->args.indicator_idle_visible);
+-
+-	if (draw_indicator) {
+-		if (state->input_state == INPUT_STATE_CLEAR) {
+-			// This message has highest priority
+-			text = "Cleared";
+-		} else if (state->auth_state == AUTH_STATE_VALIDATING) {
+-			text = "Verifying";
+-		} else if (state->auth_state == AUTH_STATE_INVALID) {
+-			text = "Wrong";
+-		} else {
+-			// Caps Lock has higher priority
+-			if (state->xkb.caps_lock && state->args.show_caps_lock_text) {
+-				text = "Caps Lock";
+-			} else if (state->args.show_failed_attempts &&
+-					state->failed_attempts > 0) {
+-				if (state->failed_attempts > 999) {
+-					text = "999+";
+-				} else {
+-					snprintf(attempts, sizeof(attempts), "%d", state->failed_attempts);
+-					text = attempts;
+-				}
+-			}
+-
+-			if (state->xkb.keymap) {
+-				xkb_layout_index_t num_layout = xkb_keymap_num_layouts(state->xkb.keymap);
+-				if (!state->args.hide_keyboard_layout &&
+-						(state->args.show_keyboard_layout || num_layout > 1)) {
+-					xkb_layout_index_t curr_layout = 0;
+-
+-					// advance to the first active layout (if any)
+-					while (curr_layout < num_layout &&
+-						xkb_state_layout_index_is_active(state->xkb.state,
+-							curr_layout, XKB_STATE_LAYOUT_EFFECTIVE) != 1) {
+-						++curr_layout;
+-					}
+-					// will handle invalid index if none are active
+-					layout_text = xkb_keymap_layout_get_name(state->xkb.keymap, curr_layout);
+-				}
+-			}
+-		}
+-	}
+-
+-	// Compute the size of the buffer needed
+-	int arc_radius = state->args.radius * surface->scale;
+-	int arc_thickness = state->args.thickness * surface->scale;
+-	int buffer_diameter = (arc_radius + arc_thickness) * 2;
+-	int buffer_width = buffer_diameter;
+-	int buffer_height = buffer_diameter;
+-
+-	if (text || layout_text) {
+-		cairo_set_antialias(state->test_cairo, CAIRO_ANTIALIAS_BEST);
+-		configure_font_drawing(state->test_cairo, state, surface->subpixel, arc_radius);
+-
+-		if (text) {
+-			cairo_text_extents_t extents;
+-			cairo_text_extents(state->test_cairo, text, &extents);
+-			if (buffer_width < extents.width) {
+-				buffer_width = extents.width;
+-			}
+-		}
+-		if (layout_text) {
+-			cairo_text_extents_t extents;
+-			cairo_font_extents_t fe;
+-			double box_padding = 4.0 * surface->scale;
+-			cairo_text_extents(state->test_cairo, layout_text, &extents);
+-			cairo_font_extents(state->test_cairo, &fe);
+-			buffer_height += fe.height + 2 * box_padding;
+-			if (buffer_width < extents.width + 2 * box_padding) {
+-				buffer_width = extents.width + 2 * box_padding;
+-			}
+-		}
+-	}
+-	// Ensure buffer size is multiple of buffer scale - required by protocol
+-	buffer_height += surface->scale - (buffer_height % surface->scale);
+-	buffer_width += surface->scale - (buffer_width % surface->scale);
+-
+-	int subsurf_xpos;
+-	int subsurf_ypos;
+-
+-	// Center the indicator unless overridden by the user
+-	if (state->args.override_indicator_x_position) {
+-		subsurf_xpos = state->args.indicator_x_position -
+-			buffer_width / (2 * surface->scale) + 2 / surface->scale;
+-	} else {
+-		subsurf_xpos = surface->width / 2 -
+-			buffer_width / (2 * surface->scale) + 2 / surface->scale;
+-	}
+-
+-	if (state->args.override_indicator_y_position) {
+-		subsurf_ypos = state->args.indicator_y_position -
+-			(state->args.radius + state->args.thickness);
+-	} else {
+-		subsurf_ypos = surface->height / 2 -
+-			(state->args.radius + state->args.thickness);
+-	}
+-
+-	struct pool_buffer *buffer = get_next_buffer(state->shm,
+-			surface->indicator_buffers, buffer_width, buffer_height);
+-	if (buffer == NULL) {
+-		swaylock_log(LOG_ERROR, "No buffer");
++	int w = surface->width, h = surface->height;
++	struct pool_buffer *buffer = get_next_buffer(state->shm, surface->indicator_buffers,
++		w * surface->scale, h * surface->scale);
++	if (!buffer) {
+ 		return false;
+ 	}
+ 
+-	// Render the buffer
+-	cairo_t *cairo = buffer->cairo;
+-	cairo_set_antialias(cairo, CAIRO_ANTIALIAS_BEST);
+-
+-	cairo_identity_matrix(cairo);
+-
+-	// Clear
+-	cairo_save(cairo);
+-	cairo_set_source_rgba(cairo, 0, 0, 0, 0);
+-	cairo_set_operator(cairo, CAIRO_OPERATOR_SOURCE);
+-	cairo_paint(cairo);
+-	cairo_restore(cairo);
+-
+-	if (draw_indicator) {
+-		// Fill inner circle
+-		cairo_set_line_width(cairo, 0);
+-		cairo_arc(cairo, buffer_width / 2, buffer_diameter / 2,
+-				arc_radius - arc_thickness / 2, 0, 2 * M_PI);
+-		set_color_for_state(cairo, state, &state->args.colors.inside);
+-		cairo_fill_preserve(cairo);
+-		cairo_stroke(cairo);
+-
+-		// Draw ring
+-		cairo_set_line_width(cairo, arc_thickness);
+-		cairo_arc(cairo, buffer_width / 2, buffer_diameter / 2, arc_radius,
+-				0, 2 * M_PI);
+-		set_color_for_state(cairo, state, &state->args.colors.ring);
+-		cairo_stroke(cairo);
+-
+-		// Draw a message
+-		configure_font_drawing(cairo, state, surface->subpixel, arc_radius);
+-		set_color_for_state(cairo, state, &state->args.colors.text);
+-
+-		if (text) {
+-			cairo_text_extents_t extents;
+-			cairo_font_extents_t fe;
+-			double x, y;
+-			cairo_text_extents(cairo, text, &extents);
+-			cairo_font_extents(cairo, &fe);
+-			x = (buffer_width / 2) -
+-				(extents.width / 2 + extents.x_bearing);
+-			y = (buffer_diameter / 2) +
+-				(fe.height / 2 - fe.descent);
+-
+-			cairo_move_to(cairo, x, y);
+-			cairo_show_text(cairo, text);
+-			cairo_close_path(cairo);
+-			cairo_new_sub_path(cairo);
+-		}
+-
+-		// Typing indicator: Highlight random part on keypress
+-		if (state->input_state == INPUT_STATE_LETTER ||
+-				state->input_state == INPUT_STATE_BACKSPACE) {
+-			double highlight_start = state->highlight_start * (M_PI / 1024.0);
+-			cairo_arc(cairo, buffer_width / 2, buffer_diameter / 2,
+-					arc_radius, highlight_start,
+-					highlight_start + TYPE_INDICATOR_RANGE);
+-			if (state->input_state == INPUT_STATE_LETTER) {
+-				if (state->xkb.caps_lock && state->args.show_caps_lock_indicator) {
+-					cairo_set_source_u32(cairo, state->args.colors.caps_lock_key_highlight);
+-				} else {
+-					cairo_set_source_u32(cairo, state->args.colors.key_highlight);
+-				}
+-			} else {
+-				if (state->xkb.caps_lock && state->args.show_caps_lock_indicator) {
+-					cairo_set_source_u32(cairo, state->args.colors.caps_lock_bs_highlight);
+-				} else {
+-					cairo_set_source_u32(cairo, state->args.colors.bs_highlight);
+-				}
+-			}
+-			cairo_stroke(cairo);
+-
+-			// Draw borders
+-			double inner_radius = buffer_diameter / 2.0 - arc_thickness * 1.5;
+-			double outer_radius = buffer_diameter / 2.0 - arc_thickness / 2.0;
+-
+-			cairo_set_line_width(cairo, 2.0 * surface->scale);
+-			cairo_set_source_u32(cairo, state->args.colors.separator);
+-			cairo_move_to(cairo,
+-				buffer_width / 2.0 + cos(highlight_start) * inner_radius,
+-				buffer_diameter / 2.0 + sin(highlight_start) * inner_radius
+-			);
+-			cairo_line_to(cairo,
+-				buffer_width / 2.0 + cos(highlight_start) * outer_radius,
+-				buffer_diameter / 2.0 + sin(highlight_start) * outer_radius
+-			);
+-			cairo_stroke(cairo);
+-
+-			cairo_move_to(cairo,
+-				buffer_width / 2.0 + cos(highlight_start + TYPE_INDICATOR_RANGE) * inner_radius,
+-				buffer_diameter / 2.0 + sin(highlight_start + TYPE_INDICATOR_RANGE) * inner_radius
+-			);
+-			cairo_line_to(cairo,
+-				buffer_width / 2.0 + cos(highlight_start + TYPE_INDICATOR_RANGE) * outer_radius,
+-				buffer_diameter / 2.0 + sin(highlight_start + TYPE_INDICATOR_RANGE) * outer_radius
+-			);
+-			cairo_stroke(cairo);
+-		}
+-
+-		// Draw inner + outer border of the circle
+-		set_color_for_state(cairo, state, &state->args.colors.line);
+-		cairo_set_line_width(cairo, 2.0 * surface->scale);
+-		cairo_arc(cairo, buffer_width / 2, buffer_diameter / 2,
+-				arc_radius - arc_thickness / 2, 0, 2 * M_PI);
+-		cairo_stroke(cairo);
+-		cairo_arc(cairo, buffer_width / 2, buffer_diameter / 2,
+-				arc_radius + arc_thickness / 2, 0, 2 * M_PI);
+-		cairo_stroke(cairo);
+-
+-		// display layout text separately
+-		if (layout_text) {
+-			cairo_text_extents_t extents;
+-			cairo_font_extents_t fe;
+-			double x, y;
+-			double box_padding = 4.0 * surface->scale;
+-			cairo_text_extents(cairo, layout_text, &extents);
+-			cairo_font_extents(cairo, &fe);
+-			// upper left coordinates for box
+-			x = (buffer_width / 2) - (extents.width / 2) - box_padding;
+-			y = buffer_diameter;
+-
+-			// background box
+-			cairo_rectangle(cairo, x, y,
+-				extents.width + 2.0 * box_padding,
+-				fe.height + 2.0 * box_padding);
+-			cairo_set_source_u32(cairo, state->args.colors.layout_background);
+-			cairo_fill_preserve(cairo);
+-			// border
+-			cairo_set_source_u32(cairo, state->args.colors.layout_border);
+-			cairo_stroke(cairo);
+-
+-			// take font extents and padding into account
+-			cairo_move_to(cairo,
+-				x - extents.x_bearing + box_padding,
+-				y + (fe.height - fe.descent) + box_padding);
+-			cairo_set_source_u32(cairo, state->args.colors.layout_text);
+-			cairo_show_text(cairo, layout_text);
+-			cairo_new_sub_path(cairo);
+-		}
+-	}
+-
+-	// Send Wayland requests
+-	wl_subsurface_set_position(surface->subsurface, subsurf_xpos, subsurf_ypos);
+-
++	const char *status = NULL;
++	char status_line[192];
++	uint32_t color = state->args.colors.text.input;
++	if (state->auth_state == AUTH_STATE_VALIDATING) {
++		status = "Verifying…";
++		color = state->args.colors.text.verifying;
++	} else if (state->auth_state == AUTH_STATE_INVALID) {
++		status = "Wrong password";
++		if (state->args.show_failed_attempts) {
++			snprintf(status_line, sizeof(status_line), "%s   ·   %d", status,
++				state->failed_attempts);
++			status = status_line;
++		}
++		color = state->args.colors.text.wrong;
++	} else if (state->input_state == INPUT_STATE_CLEAR) {
++		status = "Cleared";
++		color = state->args.colors.text.cleared;
++	} else if (state->xkb.caps_lock && state->args.show_caps_lock_text) {
++		status = "Caps Lock";
++		color = state->args.colors.text.caps_lock;
++	}
++
++	if (!status && state->args.show_failed_attempts && state->failed_attempts > 0) {
++		snprintf(status_line, sizeof(status_line), "Failed attempts: %d", state->failed_attempts);
++		status = status_line;
++	}
++	if (!status && state->xkb.keymap && !state->args.hide_keyboard_layout &&
++			(state->args.show_keyboard_layout ||
++			xkb_keymap_num_layouts(state->xkb.keymap) > 1)) {
++		xkb_layout_index_t layout = xkb_state_serialize_layout(state->xkb.state,
++			XKB_STATE_LAYOUT_EFFECTIVE);
++		status = xkb_keymap_layout_get_name(state->xkb.keymap, layout);
++	}
++
++	cairo_t *cr = buffer->cairo;
++	cairo_save(cr);
++	cairo_set_operator(cr, CAIRO_OPERATOR_CLEAR);
++	cairo_paint(cr);
++	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
++	cairo_scale(cr, surface->scale, surface->scale);
++	draw_lock_layout(cr, w, h, state->args.font,
++		surface->image && state->args.mode != BACKGROUND_MODE_SOLID_COLOR,
++		monotonic_time(), last_activity, footer_text, status, color);
++	cairo_restore(cr);
++
++	wl_subsurface_set_position(surface->subsurface, 0, 0);
+ 	wl_surface_set_buffer_scale(surface->child, surface->scale);
+ 	wl_surface_attach(surface->child, buffer->buffer, 0, 0);
+ 	wl_surface_damage_buffer(surface->child, 0, 0, INT32_MAX, INT32_MAX);
+ 	wl_surface_commit(surface->child);
+-
+ 	return true;
+ }

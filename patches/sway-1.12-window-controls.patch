@@ -1,0 +1,374 @@
+--- a/include/sway/tree/view.h
++++ b/include/sway/tree/view.h
+@@ -52,6 +52,7 @@
+ 			int width, int height);
+ 	void (*set_activated)(struct sway_view *view, bool activated);
+ 	void (*set_tiled)(struct sway_view *view, bool tiled);
++	void (*set_maximized)(struct sway_view *view, bool maximized);
+ 	void (*set_fullscreen)(struct sway_view *view, bool fullscreen);
+ 	void (*set_resizing)(struct sway_view *view, bool resizing);
+ 	bool (*wants_floating)(struct sway_view *view);
+@@ -88,6 +89,10 @@
+ 	int natural_width, natural_height;
+ 
+ 	bool using_csd;
++	bool client_maximized;
++	bool client_maximized_from_tiling;
++	bool client_minimized_from_tiling;
++	struct wlr_box client_restore_box;
+ 
+ 	struct timespec urgent;
+ 	bool allow_request_urgent;
+@@ -138,6 +143,7 @@
+ 	struct wl_listener request_move;
+ 	struct wl_listener request_resize;
+ 	struct wl_listener request_maximize;
++	struct wl_listener request_minimize;
+ 	struct wl_listener request_fullscreen;
+ 	struct wl_listener set_title;
+ 	struct wl_listener set_app_id;
+@@ -290,6 +296,8 @@
+  */
+ void view_update_csd_from_client(struct sway_view *view, bool enabled);
+ 
++void view_client_maximize(struct sway_view *view, bool maximize);
++void view_client_minimize(struct sway_view *view);
+ void view_set_tiled(struct sway_view *view, bool tiled);
+ 
+ void view_close(struct sway_view *view);
+--- a/sway/desktop/xdg_shell.c
++++ b/sway/desktop/xdg_shell.c
+@@ -211,6 +211,10 @@
+ 	}
+ }
+ 
++static void set_maximized(struct sway_view *view, bool maximized) {
++	wlr_xdg_toplevel_set_maximized(view->wlr_xdg_toplevel, maximized);
++}
++
+ static void set_fullscreen(struct sway_view *view, bool fullscreen) {
+ 	if (xdg_shell_view_from_view(view) == NULL) {
+ 		return;
+@@ -279,6 +283,7 @@
+ 	.configure = configure,
+ 	.set_activated = set_activated,
+ 	.set_tiled = set_tiled,
++	.set_maximized = set_maximized,
+ 	.set_fullscreen = set_fullscreen,
+ 	.set_resizing = set_resizing,
+ 	.wants_floating = wants_floating,
+@@ -301,7 +306,9 @@
+ 		// XXX: https://github.com/swaywm/sway/issues/2176
+ 		wlr_xdg_surface_schedule_configure(xdg_surface);
+ 		wlr_xdg_toplevel_set_wm_capabilities(view->wlr_xdg_toplevel,
+-			WLR_XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN);
++			WLR_XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN |
++			WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE |
++			WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE);
+ 		// TODO: wlr_xdg_toplevel_set_bounds()
+ 		return;
+ 	}
+@@ -385,11 +392,19 @@
+ static void handle_request_maximize(struct wl_listener *listener, void *data) {
+ 	struct sway_xdg_shell_view *xdg_shell_view =
+ 		wl_container_of(listener, xdg_shell_view, request_maximize);
+-	struct wlr_xdg_toplevel *toplevel = xdg_shell_view->view.wlr_xdg_toplevel;
++	struct sway_view *view = &xdg_shell_view->view;
++	struct wlr_xdg_toplevel *toplevel = view->wlr_xdg_toplevel;
+ 	if (!toplevel->base->surface->mapped) {
+ 		return;
+ 	}
++	view_client_maximize(view, toplevel->requested.maximized);
+ 	wlr_xdg_surface_schedule_configure(toplevel->base);
++}
++
++static void handle_request_minimize(struct wl_listener *listener, void *data) {
++	struct sway_xdg_shell_view *xdg_shell_view =
++		wl_container_of(listener, xdg_shell_view, request_minimize);
++	view_client_minimize(&xdg_shell_view->view);
+ }
+ 
+ static void handle_request_fullscreen(struct wl_listener *listener, void *data) {
+@@ -465,6 +480,7 @@
+ 
+ 	wl_list_remove(&xdg_shell_view->new_popup.link);
+ 	wl_list_remove(&xdg_shell_view->request_maximize.link);
++	wl_list_remove(&xdg_shell_view->request_minimize.link);
+ 	wl_list_remove(&xdg_shell_view->request_fullscreen.link);
+ 	wl_list_remove(&xdg_shell_view->request_move.link);
+ 	wl_list_remove(&xdg_shell_view->request_resize.link);
+@@ -509,6 +525,9 @@
+ 	wl_signal_add(&toplevel->events.request_maximize,
+ 			&xdg_shell_view->request_maximize);
+ 
++	xdg_shell_view->request_minimize.notify = handle_request_minimize;
++	wl_signal_add(&toplevel->events.request_minimize,
++			&xdg_shell_view->request_minimize);
+ 	xdg_shell_view->request_fullscreen.notify = handle_request_fullscreen;
+ 	wl_signal_add(&toplevel->events.request_fullscreen,
+ 			&xdg_shell_view->request_fullscreen);
+@@ -528,6 +547,10 @@
+ 	xdg_shell_view->set_app_id.notify = handle_set_app_id;
+ 	wl_signal_add(&toplevel->events.set_app_id,
+ 			&xdg_shell_view->set_app_id);
++
++	if (toplevel->requested.maximized) {
++		view_client_maximize(view, true);
++	}
+ }
+ 
+ static void handle_destroy(struct wl_listener *listener, void *data) {
+--- a/sway/desktop/xwayland.c
++++ b/sway/desktop/xwayland.c
+@@ -16,6 +16,7 @@
+ #include "sway/output.h"
+ #include "sway/scene_descriptor.h"
+ #include "sway/tree/arrange.h"
++#include "sway/tree/root.h"
+ #include "sway/tree/container.h"
+ #include "sway/server.h"
+ #include "sway/tree/view.h"
+@@ -291,12 +292,9 @@
+ 	wlr_xwayland_surface_activate(surface, activated);
+ }
+ 
+-static void set_tiled(struct sway_view *view, bool tiled) {
+-	if (xwayland_view_from_view(view) == NULL) {
+-		return;
+-	}
++static void set_maximized(struct sway_view *view, bool maximized) {
+ 	struct wlr_xwayland_surface *surface = view->wlr_xwayland_surface;
+-	wlr_xwayland_surface_set_maximized(surface, tiled, tiled);
++	wlr_xwayland_surface_set_maximized(surface, maximized, maximized);
+ }
+ 
+ static void set_fullscreen(struct sway_view *view, bool fullscreen) {
+@@ -404,7 +402,7 @@
+ 	.get_int_prop = get_int_prop,
+ 	.configure = configure,
+ 	.set_activated = set_activated,
+-	.set_tiled = set_tiled,
++	.set_maximized = set_maximized,
+ 	.set_fullscreen = set_fullscreen,
+ 	.wants_floating = wants_floating,
+ 	.is_transient_for = is_transient_for,
+@@ -468,6 +466,7 @@
+ 	wl_list_remove(&xwayland_view->destroy.link);
+ 	wl_list_remove(&xwayland_view->request_configure.link);
+ 	wl_list_remove(&xwayland_view->request_fullscreen.link);
++	wl_list_remove(&xwayland_view->request_maximize.link);
+ 	wl_list_remove(&xwayland_view->request_minimize.link);
+ 	wl_list_remove(&xwayland_view->request_move.link);
+ 	wl_list_remove(&xwayland_view->request_resize.link);
+@@ -530,6 +529,9 @@
+ 
+ 	// Put it back into the tree
+ 	view_map(view, xsurface->surface, xsurface->fullscreen, NULL, false);
++	if (xsurface->maximized_horz || xsurface->maximized_vert) {
++		view_client_maximize(view, true);
++	}
+ 
+ 	xwayland_view->surface_tree = wlr_scene_subsurface_tree_create(
+ 		xwayland_view->view.content_tree, xsurface->surface);
+@@ -586,7 +588,7 @@
+ 			ev->width, ev->height);
+ 		return;
+ 	}
+-	if (container_is_floating(view->container)) {
++	if (container_is_floating(view->container) && !view->client_maximized) {
+ 		// Respect minimum and maximum sizes
+ 		view->natural_width = ev->width;
+ 		view->natural_height = ev->height;
+@@ -619,6 +621,14 @@
+ 	transaction_commit_dirty();
+ }
+ 
++static void handle_request_maximize(struct wl_listener *listener, void *data) {
++	struct sway_xwayland_view *xwayland_view =
++		wl_container_of(listener, xwayland_view, request_maximize);
++	struct sway_view *view = &xwayland_view->view;
++	struct wlr_xwayland_surface *surface = view->wlr_xwayland_surface;
++	view_client_maximize(view, surface->maximized_horz || surface->maximized_vert);
++}
++
+ static void handle_request_minimize(struct wl_listener *listener, void *data) {
+ 	struct sway_xwayland_view *xwayland_view =
+ 		wl_container_of(listener, xwayland_view, request_minimize);
+@@ -629,9 +639,16 @@
+ 	}
+ 
+ 	struct wlr_xwayland_minimize_event *e = data;
+-	struct sway_seat *seat = input_manager_current_seat();
+-	bool focused = seat_get_focus(seat) == &view->container->node;
+-	wlr_xwayland_surface_set_minimized(xsurface, !focused && e->minimize);
++	if (e->minimize) {
++		view_client_minimize(view);
++		wlr_xwayland_surface_set_minimized(xsurface, true);
++	} else {
++		wlr_xwayland_surface_set_minimized(xsurface, false);
++		if (view->container && container_is_scratchpad_hidden(view->container)) {
++			root_scratchpad_show(view->container);
++			transaction_commit_dirty();
++		}
++	}
+ }
+ 
+ static void handle_request_move(struct wl_listener *listener, void *data) {
+@@ -823,6 +840,9 @@
+ 		&xwayland_view->request_fullscreen);
+ 	xwayland_view->request_fullscreen.notify = handle_request_fullscreen;
+ 
++	xwayland_view->request_maximize.notify = handle_request_maximize;
++	wl_signal_add(&xsurface->events.request_maximize,
++			&xwayland_view->request_maximize);
+ 	wl_signal_add(&xsurface->events.request_minimize,
+ 		&xwayland_view->request_minimize);
+ 	xwayland_view->request_minimize.notify = handle_request_minimize;
+--- a/sway/tree/arrange.c
++++ b/sway/tree/arrange.c
+@@ -211,9 +211,16 @@
+ 	}
+ }
+ 
+-static void arrange_floating(list_t *floating) {
+-	for (int i = 0; i < floating->length; ++i) {
+-		struct sway_container *floater = floating->items[i];
++static void arrange_floating(struct sway_workspace *ws) {
++	for (int i = 0; i < ws->floating->length; ++i) {
++		struct sway_container *floater = ws->floating->items[i];
++		if (floater->view && floater->view->client_maximized) {
++			const struct wlr_box *area = &ws->output->usable_area;
++			floater->pending.x = ws->output->lx + area->x;
++			floater->pending.y = ws->output->ly + area->y;
++			floater->pending.width = area->width;
++			floater->pending.height = area->height;
++		}
+ 		arrange_container(floater);
+ 	}
+ }
+@@ -318,7 +325,7 @@
+ 		struct wlr_box box;
+ 		workspace_get_box(workspace, &box);
+ 		arrange_children(workspace->tiling, workspace->layout, &box);
+-		arrange_floating(workspace->floating);
++		arrange_floating(workspace);
+ 	}
+ }
+ 
+--- a/sway/tree/container.c
++++ b/sway/tree/container.c
+@@ -975,6 +975,12 @@
+ 		}
+ 	} else {
+ 		// Returning to tiled
++		if (container->view && container->view->client_maximized) {
++			container->view->client_maximized = false;
++			if (container->view->impl->set_maximized) {
++				container->view->impl->set_maximized(container->view, false);
++			}
++		}
+ 		if (container->scratchpad) {
+ 			root_scratchpad_remove_container(container);
+ 		}
+--- a/sway/tree/root.c
++++ b/sway/tree/root.c
+@@ -194,6 +194,10 @@
+ 	}
+ 	set_container_transform(new_ws, con);
+ 
++	if (con->view && con->view->client_minimized_from_tiling) {
++		con->view->client_minimized_from_tiling = false;
++		container_set_floating(con, false);
++	}
+ 	arrange_workspace(new_ws);
+ 	seat_set_focus(seat, seat_get_focus_inactive(seat, &con->node));
+ 	if (old_ws) {
+--- a/sway/tree/view.c
++++ b/sway/tree/view.c
+@@ -31,6 +31,7 @@
+ #include "sway/server.h"
+ #include "sway/sway_text_node.h"
+ #include "sway/tree/arrange.h"
++#include "sway/tree/root.h"
+ #include "sway/tree/container.h"
+ #include "sway/tree/view.h"
+ #include "sway/tree/workspace.h"
+@@ -538,6 +539,59 @@
+ 	view->using_csd = enabled;
+ }
+ 
++void view_client_maximize(struct sway_view *view, bool maximize) {
++	struct sway_container *con = view->container;
++	struct sway_workspace *ws = con ? con->pending.workspace : NULL;
++	if (!ws || con->pending.fullscreen_mode != FULLSCREEN_NONE) {
++		return;
++	}
++
++	if (view->client_maximized != maximize) {
++		view->client_maximized = maximize;
++		if (maximize) {
++			view->client_maximized_from_tiling = !container_is_floating(con);
++			view->client_restore_box = (struct wlr_box) {
++				.x = con->pending.x, .y = con->pending.y,
++				.width = con->pending.width, .height = con->pending.height,
++			};
++			container_set_floating(con, true);
++		} else if (view->client_maximized_from_tiling) {
++			container_set_floating(con, false);
++		} else {
++			struct wlr_box *box = &view->client_restore_box;
++			con->pending.x = box->x;
++			con->pending.y = box->y;
++			con->pending.width = box->width;
++			con->pending.height = box->height;
++		}
++	}
++	if (view->impl->set_maximized) {
++		view->impl->set_maximized(view, maximize);
++	}
++	arrange_workspace(ws);
++	transaction_commit_dirty();
++}
++
++void view_client_minimize(struct sway_view *view) {
++	struct sway_container *con = view->container;
++	if (!con || !con->pending.workspace) {
++		return;
++	}
++	if (view->client_maximized) {
++		if (con->pending.fullscreen_mode != FULLSCREEN_NONE) {
++			container_fullscreen_disable(con);
++		}
++		view_client_maximize(view, false);
++	}
++	if (con->scratchpad) {
++		root_scratchpad_hide(con);
++	} else {
++		view->client_minimized_from_tiling = !container_is_floating(con);
++		root_scratchpad_add_container(con, NULL);
++	}
++	transaction_commit_dirty();
++}
++
+ void view_set_tiled(struct sway_view *view, bool tiled) {
+ 	if (view->impl->set_tiled) {
+ 		view->impl->set_tiled(view, tiled);
+@@ -970,6 +1024,8 @@
+ }
+ 
+ void view_unmap(struct sway_view *view) {
++	view->client_maximized = false;
++	view->client_minimized_from_tiling = false;
+ 	wl_signal_emit_mutable(&view->events.unmap, view);
+ 
+ 	view->executed_criteria->length = 0;
+@@ -1024,6 +1080,9 @@
+ }
+ 
+ void view_update_size(struct sway_view *view) {
++	if (view->client_maximized) {
++		return;
++	}
+ 	struct sway_container *con = view->container;
+ 	con->pending.content_width = view->geometry.width;
+ 	con->pending.content_height = view->geometry.height;

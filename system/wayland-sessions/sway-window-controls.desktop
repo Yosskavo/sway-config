@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Sway (Window Controls)
+Comment=Sway with native app minimize and maximize support
+Exec=/usr/bin/env XDG_CURRENT_DESKTOP=sway XDG_SESSION_DESKTOP=sway /usr/local/bin/sway-window-controls
+Type=Application
