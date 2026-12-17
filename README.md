@@ -31,7 +31,7 @@ To use Yazi as the graphical directory handler, install its desktop entry and se
 
 ## Terminal shortcuts
 
-**Ctrl+T** finds files, **Alt+G** searches inside files and opens a match in Neovim, and **Ctrl+R** searches shell history. In Kitty, **Ctrl+Alt+V/H** opens a split, **Ctrl+Alt+Arrow** changes panes, and adding **Shift** resizes the selected pane.
+**Ctrl+T** finds files, **Alt+G** searches inside files and opens a match in Neovim, and **Ctrl+R** searches shell history. Type a prefix such as **git**, then use **Up** and **Down** to cycle through matching commands. In Kitty, **Ctrl+Alt+V/H** opens a split, **Ctrl+Alt+Arrow** changes panes, and adding **Shift** resizes the selected pane.
 
 Zsh includes Oh My Zsh-style Git shortcuts, **..** and **...** for parent directories, **take DIRECTORY** to create and enter a directory, and **Esc Esc** to toggle a sudo prefix on the current or previous command. The command runs only when you press Enter.
 

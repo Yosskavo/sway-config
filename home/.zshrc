@@ -9,6 +9,16 @@ setopt share_history hist_ignore_all_dups hist_ignore_space hist_reduce_blanks
 setopt auto_cd interactive_comments
 
 bindkey -e
+
+# Match history using the text already typed before the cursor.
+bindkey '^[[A' history-beginning-search-backward
+bindkey '^[[B' history-beginning-search-forward
+bindkey '^[OA' history-beginning-search-backward
+bindkey '^[OB' history-beginning-search-forward
+if zmodload -i zsh/terminfo 2>/dev/null; then
+  [[ -n ${terminfo[kcuu1]:-} ]] && bindkey "${terminfo[kcuu1]}" history-beginning-search-backward
+  [[ -n ${terminfo[kcud1]:-} ]] && bindkey "${terminfo[kcud1]}" history-beginning-search-forward
+fi
 autoload -Uz compinit add-zsh-hook
 local_completion_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 command mkdir -p -m 700 -- "$local_completion_cache"
