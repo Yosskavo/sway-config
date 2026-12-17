@@ -35,18 +35,17 @@ if (( $+commands[git] )); then
 fi
 
 # Use local Git status and the last fetched upstream references.
-function _tokyo_git_actions() {
-  local snapshot line header key ahead=0 behind=0
-  local -i staged=0 unstaged=0 conflicts=0 committed=0 upstream=0 detached=0
-  REPLY=''
+function _tokyo_git_details() {
+  local snapshot line header key ahead=0 behind=0 oid='' actions='' commits=''
+  local -i staged=0 unstaged=0 conflicts=0 upstream=0 detached=0
+  reply=('' '')
   snapshot=$(command git --no-optional-locks status --porcelain=v2 --branch \
              --untracked-files=normal 2>/dev/null) || return 0
 
   while IFS= read -r line; do
     case "$line" in
       ('# branch.ab '*) read -r header key ahead behind <<< "$line" ;;
-      ('# branch.oid (initial)') ;;
-      ('# branch.oid '*) committed=1 ;;
+      ('# branch.oid '*) oid=${line#"# branch.oid "} ;;
       ('# branch.upstream '*) upstream=1 ;;
       ('# branch.head (detached)') detached=1 ;;
       ('1 '*|'2 '*)
@@ -59,35 +58,41 @@ function _tokyo_git_actions() {
   done <<< "$snapshot"
 
   if (( conflicts )); then
-    REPLY+='  %F{#f7768e}conflicts%f'
+    actions+='  %F{#f7768e}conflicts%f'
   else
-    (( unstaged )) && REPLY+='  %F{#e0af68}stage%f'
-    (( staged )) && REPLY+='  %F{#9ece6a}commit%f'
+    (( unstaged )) && actions+='  %F{#e0af68}stage%f'
+    (( staged )) && actions+='  %F{#9ece6a}commit%f'
   fi
 
   if (( ahead > 0 && behind < 0 )); then
-    REPLY+="  %F{#f7768e}diverged ↑${ahead#+} ↓${behind#-}%f"
+    actions+="  %F{#f7768e}diverged ↑${ahead#+} ↓${behind#-}%f"
   elif (( ahead > 0 )); then
-    REPLY+="  %F{#73daca}push ↑${ahead#+}%f"
+    actions+="  %F{#73daca}push ↑${ahead#+}%f"
   elif (( behind < 0 )); then
-    REPLY+="  %F{#7aa2f7}pull ↓${behind#-}%f"
-  elif (( committed && ! upstream && ! detached )); then
-    REPLY+='  %F{#a9b1d6}no upstream%f'
+    actions+="  %F{#7aa2f7}pull ↓${behind#-}%f"
+  elif [[ -n $oid && $oid != '(initial)' ]] && (( ! upstream && ! detached )); then
+    actions+='  %F{#a9b1d6}no upstream%f'
   fi
-  return 0
+  if [[ $oid == '(initial)' ]]; then
+    commits=0
+  elif [[ -n $oid ]]; then
+    commits=$(command git rev-list --count "$oid" 2>/dev/null) || commits=''
+  fi
+  reply=("$commits" "$actions")
 }
 
 function _tokyo_prompt() {
-  local context='' branch='' REPLY=''
+  local context='' branch='' count=''
+  local -a reply=()
   if [[ -n ${SSH_CONNECTION:-} ]]; then
     context='%F{#e0af68}%n@%m%f  '
   fi
   if (( $+commands[git] && $+functions[vcs_info] )); then
     vcs_info
     if [[ -n $vcs_info_msg_0_ ]]; then
-      branch="  %F{#bb9af7} ${vcs_info_msg_0_//\%/%%}%f"
-      _tokyo_git_actions
-      branch+="$REPLY"
+      _tokyo_git_details
+      [[ -n ${reply[1]} ]] && count="%F{#e0af68}${reply[1]}%f "
+      branch="  %F{#bb9af7} %f${count}%F{#bb9af7}${vcs_info_msg_0_//\%/%%}%f${reply[2]}"
     fi
   fi
   PROMPT="%F{#7aa2f7}  %f${context}%F{#c0caf5}%2~%f${branch}"$'\n''%(?.%F{#73daca}.%F{#f7768e})❯%f '
