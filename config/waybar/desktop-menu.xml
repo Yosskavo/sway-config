@@ -7,22 +7,22 @@
     </style>
     <child>
       <object class="GtkMenuItem" id="apps">
-        <property name="label">Applications</property>
+        <property name="label">  Applications</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="files">
-        <property name="label">File Manager</property>
+        <property name="label">  File Manager</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="settings">
-        <property name="label">Desktop settings</property>
+        <property name="label">  Desktop settings</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="shortcuts">
-        <property name="label">Keyboard shortcuts</property>
+        <property name="label">  Keyboard shortcuts</property>
       </object>
     </child>
     <child>
@@ -30,27 +30,27 @@
     </child>
     <child>
       <object class="GtkMenuItem" id="notifications">
-        <property name="label">Notification history</property>
+        <property name="label">  Notification history</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="system">
-        <property name="label">System information</property>
+        <property name="label">  System information</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="screenshot">
-        <property name="label">Capture a region</property>
+        <property name="label">  Capture a region</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="screenshots_folder">
-        <property name="label">Open Screenshots Folder</property>
+        <property name="label">  Open Screenshots Folder</property>
       </object>
     </child>
     <child>
       <object class="GtkMenuItem" id="lock">
-        <property name="label">Lock screen</property>
+        <property name="label">  Lock screen</property>
       </object>
     </child>
   </object>

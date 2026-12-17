@@ -169,7 +169,7 @@
     "on-scroll-down": ":"
   },
   "custom/windows": {
-    "format": "Apps",
+    "format": "  Apps",
     "tooltip-format": "Open windows · Arrow keys and Enter",
     "on-click": "~/.config/waybar/panel-popup windows"
   },

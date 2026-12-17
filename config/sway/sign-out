@@ -14,18 +14,18 @@ choose_row() {
             -format i -selected-row 0 -u "$urgent"
 }
 
-choice=$(choose_row "Session actions" "Choose what to do with this session." 1,2,3 \
-    "Cancel" "Log out" "Restart" "Shut down") || exit 0
+choice=$(choose_row "  Session actions" "Choose what to do with this session." 1,2,3 \
+    "  Cancel" "  Log out" "  Restart" "  Shut down") || exit 0
 
 case "$choice" in
     1) exec swaymsg -q exit ;;
-    2) action=reboot; label=Restart ;;
-    3) action=poweroff; label="Shut down" ;;
+    2) action=reboot; label=Restart; icon= ;;
+    3) action=poweroff; label="Shut down"; icon= ;;
     *) exit 0 ;;
 esac
 
 confirmation=$(choose_row "$label the computer?" "This will close your open apps." 1 \
-    "Cancel" "$label") || exit 0
+    "  Cancel" "$icon  $label") || exit 0
 if [ "$confirmation" = 1 ] && ! error=$(systemctl "$action" 2>&1); then
     rofi -e "$label failed.
 ${error:-The system rejected the request.}" -theme "$config_home/rofi/sign-out.rasi"

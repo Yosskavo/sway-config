@@ -239,12 +239,12 @@ class Metric(Gtk.Box):
 class SystemCard(Gtk.Grid):
     def __init__(self):
         super().__init__(column_spacing=8, row_spacing=8, column_homogeneous=True)
-        self.cpu = Metric("CPU")
-        self.memory = Metric("Memory")
-        self.disk = Metric("Disk")
-        self.battery = Metric("Battery")
-        self.volume = Metric("Volume")
-        self.brightness = Metric("Brightness")
+        self.cpu = Metric("  CPU")
+        self.memory = Metric("  Memory")
+        self.disk = Metric("  Disk")
+        self.battery = Metric("  Battery")
+        self.volume = Metric("  Volume")
+        self.brightness = Metric("  Brightness")
         self.previous_cpu = cpu_sample()
         for index, metric in enumerate((
             self.cpu, self.memory, self.disk, self.battery, self.volume, self.brightness,
@@ -274,7 +274,7 @@ class SystemCard(Gtk.Grid):
 
         batteries = []
         for path in Path("/sys/class/power_supply").glob("*"):
-            if read(path / "type") == "Battery" and read(path / "scope") != "Device":
+            if read(path / "type") == "  Battery" and read(path / "scope") != "Device":
                 charge = read(path / "capacity")
                 if charge.isdecimal():
                     batteries.append((int(charge), read(path / "status")))
@@ -328,8 +328,8 @@ class Popup(Gtk.ApplicationWindow):
             self.detail = WindowCards(self.close, compact=monitor is not None and monitor.get_geometry().width < 640)
             self.set_child(self.detail)
         else:
-            headings = {"media": "Now playing", "system": "System information",
-                        "notifications": "Notification history"}
+            headings = {"media": "  Now playing", "system": "  System information",
+                        "notifications": "  Notification history"}
             title = label(headings[kind], "popup-heading")
             title.set_hexpand(True)
             close = Gtk.Button(label="×")

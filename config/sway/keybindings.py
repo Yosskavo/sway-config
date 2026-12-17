@@ -119,13 +119,13 @@ def parse_config(path, variables, visited, bindings):
 def rows(path):
     bindings = {}
     parse_config(path, {}, set(), bindings)
-    return [f"{scope + ' · ' if scope else ''}{combo}    —    {action}"
+    return [f"  {scope + ' · ' if scope else ''}{combo}    —    {action}"
             for (scope, combo), action in bindings.items()]
 
 
 if __name__ == "__main__":
     subprocess.run(
-        ["rofi", "-dmenu", "-p", "Keyboard shortcuts", "-no-custom", "-no-show-icons",
+        ["rofi", "-dmenu", "-p", "  Keyboard shortcuts", "-no-custom", "-no-show-icons",
          "-theme-str", "window { width: 51em; } listview { lines: 12; }",
          "-mesg", "Search by shortcut or action. Esc closes this guide."],
         input="\n".join(rows(CONFIG)) + "\n", text=True, stdout=subprocess.DEVNULL,

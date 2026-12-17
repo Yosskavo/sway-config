@@ -24,8 +24,14 @@ LOCK_END = "# End settings menu lock wallpaper"
 DEFAULT_WALLPAPER = "output * bg #1a1b26 solid_color"
 
 
+MENU_ICONS = {'Wallpaper': '\uf03e', 'Display': '\uf108', 'Lock screen wallpaper': '\uf023', 'Lock screen profile picture': '\uf007', 'Wi-Fi': '\uf1eb', 'Bluetooth': '\uf294', 'Open windows': '\uf009', 'Choose image': '\uf03e', 'Use default avatar': '\uf007', 'Use solid color': '\uf108', 'Original': '\uf03e', 'Blurred': '\uf185', 'Position': '\uf047', 'Back': '\uf060', 'Resolution and refresh rate': '\uf108', 'Scale': '\uf065', 'Orientation': '\uf021', 'Revert': '\uf060', 'Keep': '\uf00c'}
+
+
 def menu(prompt, rows, message="", timeout=None, icons=False, editable=False):
-    args = ["rofi", "-dmenu", "-p", prompt, "-format", "s" if editable else "i"]
+    title = MENU_ICONS.get(prompt, "")
+    if not icons and not editable:
+        rows = [f"{MENU_ICONS[row]}  {row}" if row in MENU_ICONS else row for row in rows]
+    args = ["rofi", "-dmenu", "-p", f"{title}  {prompt}", "-format", "s" if editable else "i"]
     if not editable:
         args.append("-no-custom")
     if message:

@@ -95,15 +95,15 @@ class NotificationCard(Gtk.Box):
         self.stack = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
         scroll.set_child(self.stack)
 
-        self.clear_button = Gtk.Button(label="Clear history")
+        self.clear_button = Gtk.Button(label="  Clear history")
         self.clear_button.connect("clicked", self.confirm_clear)
         self.controls = Gtk.Stack(halign=Gtk.Align.END)
         self.controls.add_named(self.clear_button, "normal")
 
         confirm = Gtk.Box(spacing=6)
-        cancel = Gtk.Button(label="Cancel")
+        cancel = Gtk.Button(label="  Cancel")
         cancel.connect("clicked", lambda *_: self.controls.set_visible_child_name("normal"))
-        wipe = Gtk.Button(label="Clear all")
+        wipe = Gtk.Button(label="  Clear all")
         wipe.add_css_class("window-danger")
         wipe.connect("clicked", self.clear)
         confirm.append(cancel)
@@ -180,7 +180,7 @@ class NotificationCard(Gtk.Box):
                 picture.set_halign(Gtk.Align.START)
                 content.append(picture)
             actions = Gtk.Box(spacing=6)
-            for label, path in (("Open image", image), ("Open folder", image.parent)):
+            for label, path in (("  Open image", image), ("  Open folder", image.parent)):
                 button = Gtk.Button(label=label)
                 button.connect("clicked", open_path, path)
                 actions.append(button)
