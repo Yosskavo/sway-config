@@ -1,0 +1,5 @@
+mouse-cursor-icon = "i-beam"
+
+[font]
+normal = ["MartianMono Nerd Font Mono"]
+size = 12.0

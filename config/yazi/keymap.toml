@@ -2,3 +2,13 @@
 on = ["g", "s"]
 run = "cd ~/Pictures/Screenshots"
 desc = "Go to Screenshots"
+
+[[mgr.prepend_keymap]]
+on = ["g", "w"]
+run = "cd ~/.wallpaper"
+desc = "Go to Wallpapers"
+
+[[mgr.prepend_keymap]]
+on = ["g", "p"]
+run = "cd ~/projects"
+desc = "Go to Projects"

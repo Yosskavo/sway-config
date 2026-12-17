@@ -116,6 +116,9 @@ fi
 # Interactive tools
 if (( $+commands[git] )); then
   alias g='git'
+  if (( $+commands[lazygit] )); then
+    alias lg='lazygit'
+  fi
   alias gs='git status --short --branch'
   alias gd='git diff'
   alias gl='git log --oneline --graph --decorate -20'
@@ -227,3 +230,8 @@ if [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.
   ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#9ece6a'
   ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#9ece6a'
 fi
+
+if [[ -t 0 ]]; then
+  export GPG_TTY="$(tty)"
+fi
+export SSH_ASKPASS="${XDG_CONFIG_HOME:-$HOME/.config}/sway/ssh-askpass"

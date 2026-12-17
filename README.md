@@ -1,6 +1,6 @@
 # Sway desktop and terminal
 
-Tokyo Night settings for Sway, Waybar, Rofi, Mako, Kitty, Zsh, and Yazi. The desktop has a responsive bottom panel, window controls, a four-window tiling grid, media cards, persistent notifications, and screenshot actions.
+Tokyo Night settings for Sway, Waybar, Rofi, Mako, Kitty, Zsh, Yazi, LazyGit, and Neovide. The desktop has a responsive bottom panel, window controls, a four-window tiling grid, media cards, persistent notifications, and screenshot actions.
 
 ## Restore on a new machine
 
@@ -38,6 +38,10 @@ Press **Super+Shift+E** for Cancel, Log out, Restart, and Shut down. Cancel is s
 Zsh includes Oh My Zsh-style Git shortcuts, **..** and **...** for parent directories, **take DIRECTORY** to create and enter a directory, and **Esc Esc** to toggle a sudo prefix on the current or previous command. The command runs only when you press Enter.
 
 The Git example points at the conventional ~/.ssh/id_ed25519 identity for SSH remotes. Set your own Git author name and email on each machine.
+
+Run **lg** to open LazyGit with Nerd Font icons and Delta diffs. Yazi opens text in Neovim by default. Press **Shift+O** for the Neovide option, **g w** for wallpapers, and **g p** for projects. Neovide uses Tokyo Night and MartianMono Nerd Font Mono.
+
+Install **pinentry** for GPG passphrase prompts and add the setting in `home/.gnupg/gpg-agent.conf` to your existing GPG agent configuration. Run `gpgconf --reload gpg-agent` to apply it. Zsh points SSH at the themed **x11-ssh-askpass** helper on XWayland, with Rofi available in a Wayland-only session.
 
 ## Optional builds and login theme
 

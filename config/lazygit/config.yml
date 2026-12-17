@@ -1,0 +1,21 @@
+gui:
+  nerdFontsVersion: "3"
+  border: rounded
+  theme:
+    activeBorderColor: ["#73daca", bold]
+    inactiveBorderColor: ["#565f89"]
+    searchingActiveBorderColor: ["#e0af68", bold]
+    optionsTextColor: ["#bb9af7"]
+    selectedLineBgColor: ["#283457"]
+    inactiveViewSelectedLineBgColor: ["#24283b"]
+    cherryPickedCommitFgColor: ["#7dcfff"]
+    cherryPickedCommitBgColor: ["#292e42"]
+    markedBaseCommitFgColor: ["#1a1b26"]
+    markedBaseCommitBgColor: ["#e0af68"]
+    unstagedChangesColor: ["#f7768e"]
+    defaultFgColor: ["#c0caf5"]
+git:
+  diffRenderers:
+    - command: delta --dark --paging=never
+    - type: rawGit
+      name: Git

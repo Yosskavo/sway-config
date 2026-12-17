@@ -10,3 +10,9 @@ scrolloff = 4
 wrap = "yes"
 max_width = 1000
 max_height = 720
+
+[opener]
+edit = [
+  { run = 'nvim -- "$@"', block = true, desc = "Neovim", for = "unix" },
+  { run = 'neovide --fork "$@"', orphan = true, desc = "Neovide", for = "linux" },
+]
