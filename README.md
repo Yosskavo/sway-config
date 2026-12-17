@@ -29,7 +29,7 @@ To use Yazi as the graphical directory handler, install its desktop entry and se
     sed "s|@HOME@|$HOME|g" local/share/applications/yazi.desktop.in > "$HOME/.local/share/applications/yazi.desktop"
     xdg-mime default yazi.desktop inode/directory
 
-Press **Super+Shift+E** for Cancel, Log out, Restart, and Shut down. Cancel is selected by default. Restart and Shut down ask for confirmation.
+Press **Super+Shift+E** for Cancel, Log out, Restart, and Shut down. Cancel is selected by default. Restart and Shut down ask for confirmation. Install **polkit** and **polkit-gnome** for logind power authorization. Sway starts the graphical agent on login and reload.
 
 ## Terminal shortcuts
 

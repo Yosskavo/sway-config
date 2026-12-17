@@ -1,0 +1,8 @@
+#!/bin/sh
+# Keep one graphical PolicyKit agent running across Sway reloads.
+set -eu
+agent=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+
+if [ -x "$agent" ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+    exec flock -n -E 0 "$XDG_RUNTIME_DIR/sway-polkit-agent.lock" "$agent"
+fi
