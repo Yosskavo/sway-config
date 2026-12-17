@@ -1,0 +1,157 @@
+diff --git a/include/sway/config.h b/include/sway/config.h
+--- a/include/sway/config.h
++++ b/include/sway/config.h
+@@ -450,6 +450,7 @@
+ };
+ 
+ enum sway_popup_during_fullscreen {
++	POPUP_ALL,
+ 	POPUP_SMART,
+ 	POPUP_IGNORE,
+ 	POPUP_LEAVE,
+diff --git a/include/sway/tree/container.h b/include/sway/tree/container.h
+--- a/include/sway/tree/container.h
++++ b/include/sway/tree/container.h
+@@ -309,7 +309,7 @@
+ struct sway_container *container_split(struct sway_container *child,
+ 		enum sway_container_layout layout);
+ 
+-bool container_is_transient_for(struct sway_container *child,
++bool container_can_overlay_fullscreen(struct sway_container *child,
+ 		struct sway_container *ancestor);
+ 
+ /**
+diff --git a/sway/commands/popup_during_fullscreen.c b/sway/commands/popup_during_fullscreen.c
+--- a/sway/commands/popup_during_fullscreen.c
++++ b/sway/commands/popup_during_fullscreen.c
+@@ -9,7 +9,9 @@
+ 		return error;
+ 	}
+ 
+-	if (strcasecmp(argv[0], "smart") == 0) {
++	if (strcasecmp(argv[0], "all") == 0) {
++		config->popup_during_fullscreen = POPUP_ALL;
++	} else if (strcasecmp(argv[0], "smart") == 0) {
+ 		config->popup_during_fullscreen = POPUP_SMART;
+ 	} else if (strcasecmp(argv[0], "ignore") == 0) {
+ 		config->popup_during_fullscreen = POPUP_IGNORE;
+@@ -17,7 +19,7 @@
+ 		config->popup_during_fullscreen = POPUP_LEAVE;
+ 	} else {
+ 		return cmd_results_new(CMD_INVALID, "Expected "
+-				"'popup_during_fullscreen smart|ignore|leave_fullscreen'");
++				"'popup_during_fullscreen all|smart|ignore|leave_fullscreen'");
+ 	}
+ 
+ 	return cmd_results_new(CMD_SUCCESS, NULL);
+diff --git a/sway/config.c b/sway/config.c
+--- a/sway/config.c
++++ b/sway/config.c
+@@ -255,7 +255,7 @@
+ 	config->font_description = pango_font_description_from_string(config->font);
+ 	config->urgent_timeout = 500;
+ 	config->focus_on_window_activation = FOWA_URGENT;
+-	config->popup_during_fullscreen = POPUP_SMART;
++	config->popup_during_fullscreen = POPUP_ALL;
+ 	config->xwayland = XWAYLAND_MODE_LAZY;
+ 
+ 	config->titlebar_border_thickness = 1;
+diff --git a/sway/desktop/transaction.c b/sway/desktop/transaction.c
+--- a/sway/desktop/transaction.c
++++ b/sway/desktop/transaction.c
+@@ -523,7 +523,7 @@
+ 		}
+ 
+ 		if (root->fullscreen_global) {
+-			if (container_is_transient_for(floater, root->fullscreen_global)) {
++			if (container_can_overlay_fullscreen(floater, root->fullscreen_global)) {
+ 				layer = root->layers.fullscreen_global;
+ 			}
+ 		} else {
+@@ -532,7 +532,7 @@
+ 				struct sway_workspace *active = output->current.active_workspace;
+ 
+ 				if (active && active->fullscreen &&
+-						container_is_transient_for(floater, active->fullscreen)) {
++						container_can_overlay_fullscreen(floater, active->fullscreen)) {
+ 					layer = root->layers.fullscreen;
+ 				}
+ 			}
+diff --git a/sway/sway.5.scd b/sway/sway.5.scd
+--- a/sway/sway.5.scd
++++ b/sway/sway.5.scd
+@@ -850,9 +850,10 @@
+ 	\* may be used in lieu of a specific output name to configure all outputs.
+ 	A list of output names may be obtained via *swaymsg -t get_outputs*.
+ 
+-*popup_during_fullscreen* smart|ignore|leave_fullscreen
++*popup_during_fullscreen* all|smart|ignore|leave_fullscreen
+ 	Determines what to do when a fullscreen window opens a dialog.
+-	If _smart_ (the default), the dialog will be displayed. If _ignore_, the
++	If _all_ (the default), floating windows are displayed above fullscreen.
++	If _smart_, dialogs belonging to the fullscreen window are displayed. If _ignore_, the
+ 	dialog will not be rendered. If _leave_fullscreen_, the window will exit
+ 	fullscreen mode and the dialog will be rendered.
+ 
+diff --git a/sway/tree/container.c b/sway/tree/container.c
+--- a/sway/tree/container.c
++++ b/sway/tree/container.c
+@@ -572,7 +572,7 @@
+ 	struct sway_workspace *workspace = container->pending.workspace;
+ 
+ 	if (workspace && workspace->fullscreen && !container_is_fullscreen_or_child(container)) {
+-		if (container_is_transient_for(container, workspace->fullscreen)) {
++		if (container_can_overlay_fullscreen(container, workspace->fullscreen)) {
+ 			return NULL;
+ 		}
+ 		return workspace->fullscreen;
+@@ -580,7 +580,7 @@
+ 
+ 	struct sway_container *fullscreen_global = root->fullscreen_global;
+ 	if (fullscreen_global && container != fullscreen_global && !container_has_ancestor(container, fullscreen_global)) {
+-		if (container_is_transient_for(container, fullscreen_global)) {
++		if (container_can_overlay_fullscreen(container, fullscreen_global)) {
+ 			return NULL;
+ 		}
+ 		return fullscreen_global;
+@@ -1569,8 +1569,14 @@
+ 	return cont;
+ }
+ 
+-bool container_is_transient_for(struct sway_container *child,
++bool container_can_overlay_fullscreen(struct sway_container *child,
+ 		struct sway_container *ancestor) {
++	if (config->popup_during_fullscreen == POPUP_ALL) {
++		return container_is_floating_or_child(child) &&
++			(!child->view || !child->view->client_maximized) &&
++			(ancestor == root->fullscreen_global ||
++			child->pending.workspace == ancestor->pending.workspace);
++	}
+ 	return config->popup_during_fullscreen == POPUP_SMART &&
+ 		child->view && ancestor->view &&
+ 		view_is_transient_for(child->view, ancestor->view);
+diff --git a/sway/tree/view.c b/sway/tree/view.c
+--- a/sway/tree/view.c
++++ b/sway/tree/view.c
+@@ -758,8 +758,10 @@
+ 		return true;
+ 	}
+ 
+-	// View opened "under" fullscreen view should not be given focus.
+-	if (root->fullscreen_global || !map_ws || map_ws->fullscreen) {
++	// A new view can take focus during fullscreen only if it can appear above it.
++	if (!map_ws || ((root->fullscreen_global || map_ws->fullscreen) &&
++			(config->popup_during_fullscreen != POPUP_ALL ||
++			container_obstructing_fullscreen_container(view->container)))) {
+ 		return false;
+ 	}
+ 
+@@ -1255,7 +1257,7 @@
+ 	struct sway_container *fs = root->fullscreen_global ?
+ 		root->fullscreen_global : workspace->fullscreen;
+ 	if (fs && !container_is_fullscreen_or_child(view->container) &&
+-			!container_is_transient_for(view->container, fs)) {
++			!container_can_overlay_fullscreen(view->container, fs)) {
+ 		return false;
+ 	}
+ 	return true;

@@ -47,7 +47,7 @@ Install **pinentry** for GPG passphrase prompts and add the setting in `home/.gn
 
 The main Sway config works with stock Sway. It uses stock Swaylock when no custom locker has been installed.
 
-- Apply patches/sway-1.12-window-controls.patch to upstream Sway 1.12, then build it with Meson and Ninja against wlroots 0.20. This build handles native app maximize and minimize requests. To use the included login entry, install its compositor binary as /usr/local/bin/sway-window-controls and copy the desktop entry to /usr/share/wayland-sessions/.
+- Apply patches/sway-1.12-window-controls.patch and patches/sway-1.12-fullscreen-floating.patch to upstream Sway 1.12, then build it with Meson and Ninja against wlroots 0.20. This build handles native app maximize and minimize requests and keeps floating windows above fullscreen on their workspace. Use **Super+Space** to switch between tiled and floating windows. To use the included login entry, install its compositor binary as /usr/local/bin/sway-window-controls and copy the desktop entry to /usr/share/wayland-sessions/.
 - Apply patches/swaylock-1.8.6-waveform.patch to upstream Swaylock 1.8.6. Build with PAM and GdkPixbuf enabled and install the resulting executable as ~/.config/swaylock/swaylock-wave. Keep the distro's Swaylock PAM configuration installed.
 - The Tokyo Night tuigreet configuration is in system/greetd/config.toml. Review it against the machine's greetd settings before installing it in /etc/greetd/.
 
